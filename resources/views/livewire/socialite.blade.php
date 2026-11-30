@@ -6,7 +6,7 @@
             <a
                 class="btn btn-outline-secondary w-100 text-center mb-3"
                 href="{{ $link."?success={$successPage}&error={$errorPage}" }}"
-            ><i class="fab fa-{{ $name }}"></i>&nbsp;&nbsp;Continue with {{ ucfirst($name) }}</a>
+            ><i class="fab fa-{{ $this->providerIcon($name) }}"></i>&nbsp;&nbsp;Continue with {{ $this->providerName($name) }}</a>
         @endforeach
     @endif
 </div>

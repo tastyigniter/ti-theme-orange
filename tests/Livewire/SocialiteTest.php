@@ -47,6 +47,10 @@ it('mounts and loads links', function(): void {
         'facebook' => 'https://facebook.com',
         'google' => 'https://google.com',
     ]));
+    $providerManager->shouldReceive('listProviders')->andReturn([
+        'FacebookProvider' => ['code' => 'facebook', 'label' => 'Facebook'],
+        'GoogleProvider' => ['code' => 'google', 'label' => 'Google'],
+    ]);
     app()->instance(ProviderManager::class, $providerManager);
 
     Livewire::test(Socialite::class)
@@ -62,6 +66,10 @@ it('confirms email', function(): void {
         'facebook' => 'https://facebook.com',
         'google' => 'https://google.com',
     ]));
+    $providerManager->shouldReceive('listProviders')->andReturn([
+        'FacebookProvider' => ['code' => 'facebook', 'label' => 'Facebook'],
+        'GoogleProvider' => ['code' => 'google', 'label' => 'Google'],
+    ]);
     app()->instance(ProviderManager::class, $providerManager);
 
     Livewire::test(Socialite::class)
@@ -69,4 +77,26 @@ it('confirms email', function(): void {
         ->set('confirm', true)
         ->call('onConfirmEmail')
         ->assertOk();
+});
+
+it('renders provider buttons with their names and brand icons', function(): void {
+    $providerManager = mock(ProviderManager::class);
+    $providerManager->shouldReceive('listProviderLinks')->andReturn(collect([
+        'google' => 'https://google.com',
+        'sign-in-with-apple' => 'https://apple.com',
+        'custom-provider' => 'https://custom.com',
+    ]));
+    $providerManager->shouldReceive('listProviders')->andReturn([
+        'GoogleProvider' => ['code' => 'google', 'label' => 'Google'],
+        'AppleProvider' => ['code' => 'sign-in-with-apple', 'label' => 'Sign in with Apple'],
+    ]);
+    app()->instance(ProviderManager::class, $providerManager);
+
+    Livewire::test(Socialite::class)
+        ->assertSeeHtml('fa-google')
+        ->assertSee('Continue with Google')
+        ->assertSeeHtml('fa-apple')
+        ->assertSee('Continue with Apple')
+        ->assertDontSee('Sign-in-with-apple')
+        ->assertSee('Continue with Custom Provider');
 });

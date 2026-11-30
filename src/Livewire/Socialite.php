@@ -8,6 +8,7 @@ use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Socialite\Classes\ProviderManager;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -16,6 +17,13 @@ final class Socialite extends Component
 {
     use ConfigurableComponent;
     use UsesPage;
+
+    /**
+     * Button name and Font Awesome brand icon for providers whose code is not a brand name.
+     */
+    public const array PROVIDER_BRANDS = [
+        'sign-in-with-apple' => ['name' => 'Apple', 'icon' => 'apple'],
+    ];
 
     public string $errorPage = 'account.login';
 
@@ -87,6 +95,22 @@ final class Socialite extends Component
         $manager->setProviderData($providerData);
 
         return $manager->completeCallback();
+    }
+
+    public function providerName(string $code): string
+    {
+        if ($name = self::PROVIDER_BRANDS[$code]['name'] ?? null) {
+            return $name;
+        }
+
+        $info = collect(resolve(ProviderManager::class)->listProviders())->firstWhere('code', $code);
+
+        return lang($info['label'] ?? Str::headline($code));
+    }
+
+    public function providerIcon(string $code): string
+    {
+        return self::PROVIDER_BRANDS[$code]['icon'] ?? $code;
     }
 
     protected function loadLinks()
