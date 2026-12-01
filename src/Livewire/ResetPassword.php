@@ -82,9 +82,10 @@ final class ResetPassword extends Component
             /** @var null|Customer $customer */
             $customer = Customer::whereEmail($this->email)->first();
             if ($customer && $customer->enabled()) {
-                $customer->resetPassword();
+                $resetCode = $customer->resetPassword();
                 $customer->mailSendResetPasswordRequest([
-                    'reset_link' => page_url($this->resetPage, ['code' => $customer->reset_code]),
+                    'reset_code' => $resetCode,
+                    'reset_link' => page_url($this->resetPage, ['code' => $resetCode]),
                     'account_login_link' => page_url($this->loginPage),
                 ]);
             }
