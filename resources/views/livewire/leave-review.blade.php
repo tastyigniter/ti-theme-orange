@@ -88,10 +88,11 @@
         </div>
         @script
         <script>
-            $(document).render(function () {
-                $('[data-control="star-rating"] i').on('click', function () {
-                    $wire.set($(this).closest('[data-score-name]').data('score-name'), $(this).data('alt'), false);
-                });
+            $wire.$el.addEventListener('click', function (event) {
+                const star = event.target.closest('[data-control="star-rating"] i[data-alt]');
+                if (!star) return;
+
+                $wire.set(star.closest('[data-score-name]').dataset.scoreName, parseInt(star.dataset.alt, 10), false);
             });
         </script>
         @endscript

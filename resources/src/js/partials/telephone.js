@@ -1,12 +1,34 @@
-+function ($) {
+;(function () {
     "use strict"
 
-    $(document).render(function () {
-        $(document).find('[data-control="country-code-picker"]').each(function () {
-            const $el = $(this),
-                $telephoneInput = $('#'+$el.data('hiddenInputId')),
-                $feedbackEl = $('<div>').attr('class', 'text-danger'),
-                errorMessages = $el.data('errorMessages') || {},
+    // Reads data-* attributes, converting values the way jQuery's .data() did.
+    const parseValue = (value) => {
+        if (value === 'true') return true
+        if (value === 'false') return false
+        if (value === 'null') return null
+        if (value !== '' && String(+value) === value) return +value
+        if (/^(?:\{[\w\W]*\}|\[[\w\W]*\])$/.test(value)) {
+            try {
+                return JSON.parse(value)
+            } catch (e) {
+            }
+        }
+
+        return value
+    }
+
+    const parseData = (el) => Object.fromEntries(
+        Object.entries(el.dataset).map(([key, value]) => [key, parseValue(value)])
+    )
+
+    app.render(function () {
+        document.querySelectorAll('[data-control="country-code-picker"]').forEach((el) => {
+            if (window.intlTelInputGlobals?.getInstance(el)) return
+
+            const data = parseData(el),
+                telephoneInput = document.getElementById(data.hiddenInputId),
+                feedbackEl = document.createElement('div'),
+                errorMessages = data.errorMessages || {},
                 options = {
                     initialCountry: (app.country.iso_code_2 || '').toLowerCase(),
                     separateDialCode: true,
@@ -14,23 +36,27 @@
                     utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/11.0.4/js/utils.js"
                 };
 
-            $telephoneInput.after($feedbackEl)
+            feedbackEl.className = 'text-danger'
+            telephoneInput?.after(feedbackEl)
 
-            var telephonePicker = intlTelInput($el.get(0), $.extend(options, $el.data()));
+            const telephonePicker = intlTelInput(el, Object.assign(options, data));
 
-            $el.on('keyup change', function () {
+            const onChange = () => {
                 const event = new Event('telephoneChange', {bubbles: true});
 
-                if ($el.val() && telephonePicker.isValidNumber()) {
-                    $feedbackEl.text('')
-                    $telephoneInput.val(telephonePicker.getNumber())
+                if (el.value && telephonePicker.isValidNumber()) {
+                    feedbackEl.textContent = ''
+                    if (telephoneInput) telephoneInput.value = telephonePicker.getNumber()
                 } else {
                     const errorCode = telephonePicker.getValidationError()
-                    $feedbackEl.text(errorMessages[errorCode] || "Invalid number")
+                    feedbackEl.textContent = errorMessages[errorCode] || "Invalid number"
                 }
 
-                $telephoneInput.get(0).dispatchEvent(event)
-            })
+                telephoneInput?.dispatchEvent(event)
+            }
+
+            el.addEventListener('keyup', onChange)
+            el.addEventListener('change', onChange)
         });
     });
-}(window.jQuery)
+})();
