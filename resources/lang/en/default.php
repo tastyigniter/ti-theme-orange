@@ -164,6 +164,28 @@ return [
     'error_telephone_required' => 'Telephone number is required',
     'error_telephone_invalid' => 'Telephone number is invalid',
 
+    'booking' => [
+        'text_table_heading' => 'Choose a table',
+        'text_table_msg' => 'Pick an available table for %s guests on %s, or let us choose one for you.',
+        'text_view_map' => 'Floor plan',
+        'text_view_list' => 'List',
+        'text_filter_tables' => 'Show tables that are',
+        'text_floor_plan_for' => 'Floor plan for %s',
+        'text_seats' => 'Seats %s–%s',
+        'text_available' => 'Available',
+        'text_unavailable' => 'Unavailable',
+        'text_selected' => 'Selected',
+        'text_selected_table' => 'Your table',
+        'text_no_tables' => 'There are no tables to choose from for this time.',
+        'text_no_matching_tables' => 'No available tables match the selected filters.',
+        'text_table_held' => 'We are holding this table for you for %s minutes.',
+        'text_no_preference' => 'No preference',
+        'text_no_preference_selected' => 'We will choose a table for you',
+        'button_choose_table' => 'Continue with this table',
+        'button_no_preference' => 'No preference, choose for me',
+        'button_change_table' => 'Change table',
+    ],
+
     'contact' => [
         'text_summary' => 'Feel free to send a message',
         'text_select_subject' => 'select a subject',

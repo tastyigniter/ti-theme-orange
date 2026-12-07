@@ -21,7 +21,15 @@
             >
                 @if ($pickerStep == $this::STEP_BOOKING)
                     @include('igniter-orange::includes.booking.info')
+                    @if ($this->tableSelectionEnabled())
+                        @include('igniter-orange::includes.booking.selected-table')
+                    @endif
                     @include('igniter-orange::includes.booking.booking-form')
+
+                @elseif ($pickerStep == $this::STEP_TABLE)
+                    <h1 class="h3">@lang('igniter.orange::default.booking.text_table_heading')</h1>
+
+                    @include('igniter-orange::includes.booking.table-picker')
 
                 @elseif ($pickerStep == $this::STEP_TIMESLOT)
                     <h1 class="h3">@lang('igniter.reservation::default.text_time_heading')</h1>
@@ -36,7 +44,7 @@
             </div>
         </div>
     </div>
-    @if (in_array($pickerStep, [$this::STEP_BOOKING, $this::STEP_TIMESLOT]))
+    @if (in_array($pickerStep, [$this::STEP_BOOKING, $this::STEP_TIMESLOT, $this::STEP_TABLE]))
         <div class="card bg-white">
             <div class="card-body">
                 <a href="{{ page_url('reservation.reservation') }}">Start again</a>

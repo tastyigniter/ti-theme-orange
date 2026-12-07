@@ -12,6 +12,10 @@ use Igniter\Local\Models\WorkingHour;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Livewire\Booking;
+use Igniter\Reservation\Models\DiningArea;
+use Igniter\Reservation\Models\DiningTable;
+use Igniter\Reservation\Models\Reservation;
+use Igniter\Reservation\Models\ReservationTableHold;
 use Igniter\User\Models\Customer;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -166,6 +170,9 @@ it('selects time and move to booking step', function(): void {
 });
 
 it('completes booking and reset', function(): void {
+    $diningArea = DiningArea::factory()->create(['location_id' => $this->location->getKey()]);
+    DiningTable::factory()->create(['dining_area_id' => $diningArea->getKey(), 'min_capacity' => 2, 'max_capacity' => 6]);
+
     Livewire::test(Booking::class)
         ->set('guest', 5)
         ->set('date', now()->addDays(4)->toDateString())
@@ -225,7 +232,7 @@ it('handles booking validation failure when selected time is not properly format
 
 it('handles booking failure gracefully when acquiring lock fails', function(): void {
     $date = now()->addDays(4)->toDateString();
-    $lockKey = 'booking-reservation-lock-'.md5($date.'12:00');
+    $lockKey = 'booking-reservation-lock-'.md5($this->location->getKey().$date.'12:00');
     DB::shouldReceive('select')
         ->with('SELECT GET_LOCK(?, ?) as acquired', [$lockKey, 5])
         ->times(5)
@@ -248,7 +255,7 @@ it('handles booking failure gracefully when acquiring lock fails', function(): v
 
 it('handles booking failure gracefully when booking query fails', function(): void {
     $date = now()->addDays(4)->toDateString();
-    $lockKey = 'booking-reservation-lock-'.md5($date.'12:00');
+    $lockKey = 'booking-reservation-lock-'.md5($this->location->getKey().$date.'12:00');
     DB::shouldReceive('select')
         ->with('SELECT GET_LOCK(?, ?) as acquired', [$lockKey, 5])
         ->andThrow(new QueryException('mysql', 'SELECT GET_LOCK(?, ?) as acquired', [], new Exception('Query failed', 1000)));
@@ -273,7 +280,7 @@ it('handles booking failure gracefully when booking query fails', function(): vo
 
 it('handles booking failure gracefully when booking deadlock is detected', function(): void {
     $date = now()->addDays(4)->toDateString();
-    $lockKey = 'booking-reservation-lock-'.md5($date.'12:00');
+    $lockKey = 'booking-reservation-lock-'.md5($this->location->getKey().$date.'12:00');
     DB::shouldReceive('select')
         ->with('SELECT GET_LOCK(?, ?) as acquired', [$lockKey, 5])
         ->andThrow(new QueryException('mysql', 'SELECT GET_LOCK(?, ?) as acquired', [], new Exception('Deadlock detected', 1213)));
@@ -292,4 +299,155 @@ it('handles booking failure gracefully when booking deadlock is detected', funct
         ->set('form.telephone', '1234567890')
         ->call('onComplete')
         ->assertDispatched('booking::alert');
+});
+
+function enableTableSelection(LocationModel $location): DiningTable
+{
+    $location->settings()->create([
+        'item' => 'booking',
+        'data' => ['allow_table_selection' => 1, 'auto_allocate_table' => 1, 'stay_time' => 60, 'table_hold_minutes' => 10],
+    ]);
+    $location->reloadRelations('settings');
+
+    $diningArea = DiningArea::factory()->create(['location_id' => $location->getKey()]);
+
+    return DiningTable::factory()->create([
+        'dining_area_id' => $diningArea->getKey(),
+        'name' => 'Window',
+        'min_capacity' => 2,
+        'max_capacity' => 6,
+        'is_selectable' => true,
+    ]);
+}
+
+it('skips the table step when table selection is off', function(): void {
+    Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', now()->addDays(4)->toDateString())
+        ->call('onSelectTime', '12:00')
+        ->assertSet('pickerStep', Booking::STEP_BOOKING);
+});
+
+it('falls back to the timeslot step when a table step link is opened with table selection off', function(): void {
+    Livewire::withQueryParams(['step' => Booking::STEP_TABLE])
+        ->test(Booking::class)
+        ->assertSet('pickerStep', Booking::STEP_TIMESLOT);
+});
+
+it('keeps the table step from the link when table selection is on', function(): void {
+    enableTableSelection($this->location);
+
+    Livewire::withQueryParams(['step' => Booking::STEP_TABLE])
+        ->test(Booking::class)
+        ->assertSet('pickerStep', Booking::STEP_TABLE);
+});
+
+it('shows the table step with the floor plan when table selection is on', function(): void {
+    $table = enableTableSelection($this->location);
+
+    Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', now()->addDays(4)->toDateString())
+        ->call('onSelectTime', '12:00')
+        ->assertSet('pickerStep', Booking::STEP_TABLE)
+        ->assertSee(lang('igniter.orange::default.booking.text_table_heading'))
+        ->assertSee('table-option-'.$table->getKey())
+        ->assertSee(lang('igniter.orange::default.booking.button_no_preference'));
+});
+
+it('holds the chosen table and books it', function(): void {
+    $table = enableTableSelection($this->location);
+
+    Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', $date = now()->addDays(4)->toDateString())
+        ->call('onSelectTime', '12:00')
+        ->call('onSelectTable', $table->getKey())
+        ->assertHasNoErrors()
+        ->assertSet('tableId', $table->getKey())
+        ->assertSet('pickerStep', Booking::STEP_BOOKING)
+        ->assertSee(lang('igniter.orange::default.booking.text_selected_table'))
+        ->set('form.firstName', 'John')
+        ->set('form.lastName', 'Doe')
+        ->set('form.email', 'john@email.com')
+        ->set('form.telephone', '1234567890')
+        ->call('onComplete')
+        ->assertRedirect();
+
+    $reservation = Reservation::query()->where('email', 'john@email.com')->firstOrFail();
+
+    expect($reservation->tables->pluck('id')->all())->toBe([$table->getKey()])
+        ->and(ReservationTableHold::query()->count())->toBe(0);
+});
+
+it('shows an error when the chosen table is held by someone else', function(): void {
+    $table = enableTableSelection($this->location);
+    $date = now()->addDays(4)->toDateString();
+
+    ReservationTableHold::factory()->create([
+        'location_id' => $this->location->getKey(),
+        'dining_table_id' => $table->getKey(),
+        'token' => 'someone-else',
+        'start_at' => make_carbon($date.' 12:00'),
+        'end_at' => make_carbon($date.' 13:00'),
+    ]);
+
+    Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', $date)
+        ->call('onSelectTime', '12:00')
+        ->call('onSelectTable', $table->getKey())
+        ->assertHasErrors('tableId')
+        ->assertSet('tableId', null)
+        ->assertSet('pickerStep', Booking::STEP_TABLE);
+});
+
+it('returns to the table step when the chosen table is taken before confirming', function(): void {
+    $table = enableTableSelection($this->location);
+    $date = now()->addDays(4)->toDateString();
+
+    $component = Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', $date)
+        ->call('onSelectTime', '12:00')
+        ->call('onSelectTable', $table->getKey());
+
+    // Hold expires and another customer books the table
+    ReservationTableHold::query()->delete();
+    Reservation::factory()->create([
+        'location_id' => $this->location->getKey(),
+        'reserve_date' => $date,
+        'reserve_time' => '12:00:00',
+        'duration' => 60,
+        'guest_num' => 2,
+        'status_id' => 1,
+        'tables' => [$table->getKey()],
+    ]);
+
+    $component
+        ->set('form.firstName', 'John')
+        ->set('form.lastName', 'Doe')
+        ->set('form.email', 'john@email.com')
+        ->set('form.telephone', '1234567890')
+        ->call('onComplete')
+        ->assertNoRedirect()
+        ->assertHasErrors('tableId')
+        ->assertSet('pickerStep', Booking::STEP_TABLE);
+
+    expect(Reservation::query()->where('email', 'john@email.com')->exists())->toBeFalse();
+});
+
+it('lets the customer skip choosing a table', function(): void {
+    enableTableSelection($this->location);
+
+    Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', now()->addDays(4)->toDateString())
+        ->call('onSelectTime', '12:00')
+        ->call('onSkipTable')
+        ->assertSet('tableId', null)
+        ->assertSet('pickerStep', Booking::STEP_BOOKING)
+        ->assertSee(lang('igniter.orange::default.booking.text_no_preference_selected'))
+        ->call('onChangeTable')
+        ->assertSet('pickerStep', Booking::STEP_TABLE);
 });

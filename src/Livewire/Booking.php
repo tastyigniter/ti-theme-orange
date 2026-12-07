@@ -13,6 +13,8 @@ use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Actions\EnsureUniqueProcess;
 use Igniter\Orange\Livewire\Forms\BookingForm;
 use Igniter\Reservation\Classes\BookingManager;
+use Igniter\Reservation\Classes\TableSelection;
+use Igniter\Reservation\Exceptions\TableNotAvailableException;
 use Igniter\Reservation\Models\Concerns\LocationAction;
 use Igniter\System\Facades\Assets;
 use Igniter\User\Facades\Auth;
@@ -28,6 +30,8 @@ use Throwable;
  * Booking component
  *
  * @property-read Collection $timeslots
+ * @property-read array $floorPlan
+ * @property-read array|null $selectedTable
  */
 final class Booking extends Component
 {
@@ -37,6 +41,8 @@ final class Booking extends Component
     public const string STEP_PICKER = 'picker';
 
     public const string STEP_TIMESLOT = 'timeslot';
+
+    public const string STEP_TABLE = 'table';
 
     public const string STEP_BOOKING = 'booking';
 
@@ -86,6 +92,9 @@ final class Booking extends Component
     public array $dates = [];
 
     public array $disabledDates = [];
+
+    /** Table the customer chose on the floor plan, held for them until they confirm */
+    public ?int $tableId = null;
 
     /**
      * @var BookingManager
@@ -171,6 +180,11 @@ final class Booking extends Component
 
         $this->prepareDates();
         $this->prepareProps();
+
+        // A bookmarked or shared ?step=table link must not show the picker once the location turns it off
+        if ($this->pickerStep === self::STEP_TABLE && !$this->tableSelectionEnabled()) {
+            $this->pickerStep = self::STEP_TIMESLOT;
+        }
     }
 
     public function boot(): void
@@ -210,7 +224,40 @@ final class Booking extends Component
         $this->onSave();
 
         if ($this->pickerStep === self::STEP_TIMESLOT) {
+            $this->releaseTable();
+            $this->pickerStep = $this->tableSelectionEnabled() ? self::STEP_TABLE : self::STEP_BOOKING;
+        }
+    }
+
+    public function onSelectTable(int $tableId): void
+    {
+        if (!$this->tableSelectionEnabled() || !$this->date || !$this->time) {
+            return;
+        }
+
+        try {
+            $this->manager->tableSelection()->hold($tableId, $this->selectedDateTime(), (int)$this->guest, $this->tableHoldToken());
+            $this->tableId = $tableId;
             $this->pickerStep = self::STEP_BOOKING;
+        } catch (TableNotAvailableException $ex) {
+            $this->tableId = null;
+            $this->addError('tableId', $ex->getMessage());
+        }
+
+        unset($this->floorPlan);
+    }
+
+    public function onSkipTable(): void
+    {
+        $this->releaseTable();
+        $this->pickerStep = self::STEP_BOOKING;
+    }
+
+    public function onChangeTable(): void
+    {
+        if ($this->tableSelectionEnabled()) {
+            $this->pickerStep = self::STEP_TABLE;
+            unset($this->floorPlan);
         }
     }
 
@@ -255,9 +302,11 @@ final class Booking extends Component
                 'email' => $customer ? $customer->email : $this->form->email,
                 'telephone' => $this->form->telephone ?? $customer->telephone ?? '',
                 'comment' => $this->form->comment,
+                'dining_table_id' => $this->tableSelectionEnabled() ? $this->tableId : null,
+                'table_hold_token' => $this->tableHoldToken(),
             ];
 
-            $lockKey = 'booking-reservation-lock-'.md5($this->date.$this->time);
+            $lockKey = 'booking-reservation-lock-'.md5(Location::current()?->getKey().$this->date.$this->time);
             resolve(EnsureUniqueProcess::class)->attemptWithLock($lockKey, function() use ($reservation, $data): void {
                 $this->manager->saveReservation($reservation, $data);
             });
@@ -268,6 +317,12 @@ final class Booking extends Component
                 'hash' => $reservation->hash,
                 'location' => Location::current()->permalink_slug,
             ]));
+        } catch (TableNotAvailableException $ex) {
+            // The chosen table was taken (or nothing is free): send the customer back to choose again
+            $this->tableId = null;
+            $this->pickerStep = $this->tableSelectionEnabled() ? self::STEP_TABLE : self::STEP_TIMESLOT;
+            $this->addError($this->pickerStep === self::STEP_TABLE ? 'tableId' : 'time', $ex->getMessage());
+            unset($this->floorPlan, $this->timeslots, $this->reducedTimeslots);
         } catch (ApplicationException $ex) {
             $this->dispatch(
                 'booking::alert',
@@ -298,7 +353,9 @@ final class Booking extends Component
         $selectedDate = make_carbon($this->date);
         $selectedDateTime = make_carbon($this->date.' '.$this->time);
         $numberOfSlots = $this->noOfSlots ?: $timeslots->count();
-        $autoAllocateTable = (bool)Location::current()->getSettings('booking.auto_allocate_table', 1);
+        /** @var LocationAction $location */
+        $location = Location::current();
+        $checkAvailability = $location->shouldAutoAllocateTable() || $location->shouldAllowTableSelection();
 
         // Find the index of the currently selected time slot
         $selectedIndex = $timeslots->search(fn(Carbon $slot): bool => $slot->isSameAs('Y-m-d H:i', $selectedDateTime));
@@ -308,8 +365,8 @@ final class Booking extends Component
 
         $reducedTimeslots = $timeslots->slice($startIndex, $numberOfSlots);
 
-        $timeslotsBookedStatus = $autoAllocateTable
-            ? $this->manager->isTimeslotsFullyBookedOn($reducedTimeslots, $selectedDate, $this->guest)
+        $timeslotsBookedStatus = $checkAvailability
+            ? $this->manager->isTimeslotsFullyBookedOn($reducedTimeslots, $selectedDate, $this->guest, $this->tableHoldToken())
             : [];
 
         return $reducedTimeslots->map(fn($dateTime, $index): stdClass => (object)[
@@ -317,6 +374,57 @@ final class Booking extends Component
             'fullyBooked' => in_array($dateTime->format('Y-m-d H:i'), $timeslotsBookedStatus),
             'isSelected' => $selectedIndex === $index,
         ]);
+    }
+
+    #[Computed]
+    public function floorPlan(): array
+    {
+        if (!$this->tableSelectionEnabled() || !$this->date || !$this->time) {
+            return ['areas' => [], 'attributes' => [], 'selectedTableId' => null];
+        }
+
+        return $this->manager->tableSelection()->floorPlanFor(
+            $this->selectedDateTime(), (int)$this->guest, $this->tableHoldToken(),
+        );
+    }
+
+    #[Computed]
+    public function selectedTable(): ?array
+    {
+        if (!$this->tableId) {
+            return null;
+        }
+
+        return collect($this->floorPlan['areas'] ?? [])
+            ->flatMap(fn(array $area) => $area['tables'])
+            ->firstWhere('id', $this->tableId);
+    }
+
+    public function tableSelectionEnabled(): bool
+    {
+        /** @var LocationAction $location */
+        $location = Location::current();
+
+        return $location->shouldAllowTableSelection();
+    }
+
+    protected function tableHoldToken(): string
+    {
+        return TableSelection::holdToken();
+    }
+
+    protected function selectedDateTime(): Carbon
+    {
+        return make_carbon($this->date.' '.$this->time);
+    }
+
+    protected function releaseTable(): void
+    {
+        if ($this->tableSelectionEnabled()) {
+            $this->manager->tableSelection()->release($this->tableHoldToken());
+        }
+
+        $this->tableId = null;
     }
 
     #[Computed]
