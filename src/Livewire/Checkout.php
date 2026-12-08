@@ -25,6 +25,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -50,30 +51,39 @@ final class Checkout extends Component
     protected const array DELIVERY_ADDRESS_KEYS = ['address_1', 'address_2', 'city', 'state', 'postcode', 'country_id'];
 
     /** Whether to use a two-page checkout */
+    #[Locked]
     public bool $isTwoPageCheckout = false;
 
     /** Whether to display the telephone form field */
+    #[Locked]
     public bool $hideTelephoneField = false;
 
     /** Whether to display the comment form field */
+    #[Locked]
     public bool $hideCommentField = false;
 
     /** Whether to display the delivery comment form field */
+    #[Locked]
     public bool $hideDeliveryCommentField = false;
 
     /** Whether the telephone field should be required */
+    #[Locked]
     public bool $telephoneIsRequired = true;
 
     /** The permalink slug for the agree checkout terms page */
+    #[Locked]
     public string $agreeTermsSlug = 'terms-and-conditions';
 
     /** The checkout page */
+    #[Locked]
     public string $menusPage = 'local.menus';
 
     /** The checkout page */
+    #[Locked]
     public string $checkoutPage = 'checkout.checkout';
 
     /** Page to redirect to when checkout is successful */
+    #[Locked]
     public string $successPage = 'checkout.success';
 
     #[Url(as: 'step')]

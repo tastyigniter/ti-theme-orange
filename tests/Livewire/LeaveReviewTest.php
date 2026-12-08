@@ -9,6 +9,7 @@ use Igniter\Local\Models\Review;
 use Igniter\Orange\Livewire\LeaveReview;
 use Igniter\Reservation\Models\Reservation;
 use Igniter\User\Models\Customer;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 it('returns correct component meta', function(): void {
@@ -44,8 +45,7 @@ it('errors when leaving a review for an incomplete order', function(): void {
         'processed' => '1',
     ]);
     Livewire::actingAs($customer, 'igniter-customer')
-        ->test(LeaveReview::class)
-        ->set('reviewableHash', $order->hash)
+        ->test(LeaveReview::class, ['reviewableHash' => $order->hash])
         ->set('delivery', 5)
         ->set('quality', 5)
         ->set('service', 5)
@@ -66,8 +66,7 @@ it('leaves review for order', function(): void {
     ]);
 
     Livewire::actingAs($customer, 'igniter-customer')
-        ->test(LeaveReview::class)
-        ->set('reviewableHash', $order->hash)
+        ->test(LeaveReview::class, ['reviewableHash' => $order->hash])
         ->set('delivery', 5)
         ->set('quality', 5)
         ->set('service', 5)
@@ -94,8 +93,7 @@ it('leaves review for reservation', function(): void {
     ]);
 
     Livewire::actingAs($customer, 'igniter-customer')
-        ->test(LeaveReview::class, ['type' => 'reservation'])
-        ->set('reviewableHash', $reservation->hash)
+        ->test(LeaveReview::class, ['reviewableHash' => $reservation->hash, 'type' => 'reservation'])
         ->set('delivery', 5)
         ->set('quality', 5)
         ->set('service', 5)
@@ -110,3 +108,39 @@ it('leaves review for reservation', function(): void {
         'service' => 5,
     ]))->not->toBeNull();
 });
+
+it('rejects ratings outside the star range', function(string $field, int $score): void {
+    $customer = Customer::factory()->create();
+    $order = Order::factory()->create([
+        'customer_id' => $customer->getKey(),
+        'processed' => '1',
+    ]);
+    $order->status_history()->create([
+        'status_id' => setting('completed_order_status')[0],
+        'comment' => 'Order completed',
+    ]);
+
+    Livewire::actingAs($customer, 'igniter-customer')
+        ->test(LeaveReview::class, ['reviewableHash' => $order->hash])
+        ->set('delivery', 5)
+        ->set('quality', 5)
+        ->set('service', 5)
+        ->set($field, $score)
+        ->set('comment', 'Great service!')
+        ->call('onLeaveReview')
+        ->assertHasErrors($field);
+
+    expect(Review::query()->where('reviewable_id', $order->getKey())->exists())->toBeFalse();
+})->with([
+    'quality above the hints' => ['quality', 999],
+    'delivery above the hints' => ['delivery', 6],
+    'service of zero' => ['service', 0],
+]);
+
+it('does not let the browser change the review target settings', function(string $property, string $value): void {
+    Livewire::test(LeaveReview::class)->set($property, $value);
+})->with([
+    'type' => ['type', 'reservation'],
+    'hash param' => ['hashParamName', 'code'],
+    'hash' => ['reviewableHash', 'abc'],
+])->throws(CannotUpdateLockedPropertyException::class);

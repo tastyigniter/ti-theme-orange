@@ -14,6 +14,7 @@ use Igniter\System\Facades\Assets;
 use Igniter\User\Facades\Auth;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
 
@@ -21,11 +22,14 @@ final class LeaveReview extends Component
 {
     use ConfigurableComponent;
 
+    #[Locked]
     public string $type = 'order';
 
     /** The parameter name used for the review hash code */
+    #[Locked]
     public string $hashParamName = 'hash';
 
+    #[Locked]
     public ?string $reviewableHash = null;
 
     public ?string $comment = null;
@@ -79,7 +83,7 @@ final class LeaveReview extends Component
         Assets::addCss('igniter.local::/css/starrating.css', 'starrating-css');
         Assets::addJs('igniter.local::/js/starrating.js', 'starrating-js');
 
-        $this->reviewableHash = request()->route($this->hashParamName);
+        $this->reviewableHash ??= request()->route($this->hashParamName);
 
         $customerReview = $this->loadReview();
         $this->quality = $customerReview->quality ?? 0;
@@ -90,11 +94,14 @@ final class LeaveReview extends Component
 
     public function onLeaveReview(): void
     {
+        // One star per rating hint, so the score can't go above what the star widget offers
+        $maxRating = max(1, count(ReviewSettings::getHints()));
+
         $this->validate([
             'comment' => ['required', 'min:2', 'max:1028'],
-            'delivery' => ['required', 'integer', 'min:0'],
-            'quality' => ['required', 'integer', 'min:0'],
-            'service' => ['required', 'integer', 'min:0'],
+            'delivery' => ['required', 'integer', 'min:1', 'max:'.$maxRating],
+            'quality' => ['required', 'integer', 'min:1', 'max:'.$maxRating],
+            'service' => ['required', 'integer', 'min:1', 'max:'.$maxRating],
         ], [], [
             'comment' => lang('igniter.local::default.review.label_review'),
             'delivery' => lang('igniter.local::default.review.label_delivery'),

@@ -7,6 +7,7 @@ namespace Igniter\Orange\Livewire;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Orange\Livewire\Concerns\SearchesNearby;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class LocalSearch extends Component
@@ -14,6 +15,7 @@ final class LocalSearch extends Component
     use ConfigurableComponent;
     use SearchesNearby;
 
+    #[Locked]
     public bool $hideSearch = false;
 
     public static function componentMeta(): array

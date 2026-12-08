@@ -12,6 +12,7 @@ use Igniter\User\Models\Customer;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Sleep;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 it('initialize component correctly', function(): void {
@@ -148,3 +149,7 @@ it('throws exception when handles reset password fails', function(): void {
         ->call('onResetPassword')
         ->assertHasErrors(['password']);
 });
+
+it('does not let the browser change the pages used in the reset emails', function(string $property): void {
+    Livewire::test(ResetPassword::class)->set($property, 'https://evil.test/reset');
+})->with(['resetPage', 'loginPage'])->throws(CannotUpdateLockedPropertyException::class);

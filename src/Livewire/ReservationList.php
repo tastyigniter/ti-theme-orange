@@ -12,6 +12,7 @@ use Igniter\Main\Traits\UsesPage;
 use Igniter\Reservation\Models\Reservation;
 use Igniter\User\Facades\Auth;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -21,10 +22,13 @@ final class ReservationList extends Component
     use UsesPage;
     use WithPagination;
 
+    #[Locked]
     public int $itemsPerPage = 20;
 
+    #[Locked]
     public string $sortOrder = 'reserve_date desc';
 
+    #[Locked]
     public string $reservationPage = 'account.reservation';
 
     public static function componentMeta(): array

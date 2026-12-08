@@ -72,9 +72,8 @@ it('confirms email', function(): void {
     ]);
     app()->instance(ProviderManager::class, $providerManager);
 
-    Livewire::test(Socialite::class)
+    Livewire::test(Socialite::class, ['confirm' => true])
         ->set('email', 'test@example.com')
-        ->set('confirm', true)
         ->call('onConfirmEmail')
         ->assertOk();
 });

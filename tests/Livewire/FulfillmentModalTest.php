@@ -156,10 +156,8 @@ it('updates search query', function(): void {
         ]),
     ]));
 
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', false)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => false, 'showAddressPicker' => true])
         ->set('searchQuery', '123 Main St')
-        ->set('showAddressPicker', true)
         ->call('onConfirm')
         ->assertRedirect();
 });
@@ -178,8 +176,7 @@ it('fetches google places suggestions when search query is provided', function()
     }));
 
     setting()->set('default_geocoder', 'google');
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', true)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => true])
         ->set('searchQuery', '123 Main St')
         ->call('onSelectSuggestion', 0)
         ->assertSet('placesSuggestions', [$placeDetails])
@@ -202,8 +199,7 @@ it('fetches nominatim places suggestions when search query is provided', functio
         $mock->shouldReceive('placesAutocomplete')->andReturn(collect([$placeDetails]));
     }));
 
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', true)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => true])
         ->set('searchQuery', '123 Main St')
         ->call('onSelectSuggestion', 0)
         ->assertSet('placesSuggestions', [$placeDetails])
@@ -216,15 +212,13 @@ it('throws exception when fetching places suggestions fails', function(): void {
         $mock->shouldReceive('placesAutocomplete')->andThrow(new Exception('API error'));
     }));
 
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', true)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => true])
         ->set('searchQuery', '123 Main St')
         ->assertHasErrors(['searchQuery']);
 });
 
 it('throws exception when fetching google places details fails', function(): void {
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', true)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => true])
         ->call('onSelectSuggestion', 0)
         ->assertNotDispatched('updateDeliveryLocationMap');
 
@@ -240,8 +234,7 @@ it('throws exception when fetching google places details fails', function(): voi
         $mock->shouldReceive('getPlaceCoordinates')->andThrow(new Exception('API error'));
     }));
 
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', true)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => true])
         ->set('searchQuery', '123 Main St')
         ->call('onSelectSuggestion', 0)
         ->assertSet('placesSuggestions', [$placeDetails])
@@ -257,17 +250,14 @@ it('throws exception when no delivery area are found', function(): void {
         ]),
     ]));
 
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', false)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => false, 'showAddressPicker' => true])
         ->set('searchQuery', '123 Main St')
-        ->set('showAddressPicker', true)
         ->call('onConfirm')
         ->assertHasErrors(['searchQuery']);
 });
 
 it('onChangeDeliveryAddress dispatches updateDeliveryLocationMap event', function(): void {
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', false)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => false])
         ->call('onChangeDeliveryAddress')
         ->assertNotDispatched('updateDeliveryLocationMap');
 
@@ -276,8 +266,7 @@ it('onChangeDeliveryAddress dispatches updateDeliveryLocationMap event', functio
     Location::partialMock()->shouldReceive('userPosition')->andReturn($userPosition);
     Location::setModel(LocationModel::factory()->create());
 
-    Livewire::test(FulfillmentModal::class)
-        ->set('searchAutocompleteEnabled', true)
+    Livewire::test(FulfillmentModal::class, ['searchAutocompleteEnabled' => true])
         ->call('onChangeDeliveryAddress')
         ->assertSet('searchPoint', [0, 0])
         ->assertDispatched('updateDeliveryLocationMap');

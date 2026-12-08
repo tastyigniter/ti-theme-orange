@@ -10,6 +10,7 @@ use Igniter\User\Models\Customer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Timebox;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class ResetPassword extends Component
@@ -18,9 +19,11 @@ final class ResetPassword extends Component
     use UsesPage;
 
     /** The reset password page*/
+    #[Locked]
     public string $resetPage = 'account.reset';
 
     /** The login page*/
+    #[Locked]
     public string $loginPage = 'account.login';
 
     public ?string $email = null;
@@ -31,6 +34,7 @@ final class ResetPassword extends Component
 
     public ?string $password_confirmation = null;
 
+    #[Locked]
     public ?string $message = null;
 
     public static function componentMeta(): array

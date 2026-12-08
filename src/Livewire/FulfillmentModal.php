@@ -14,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Session;
 use Livewire\Component;
 use Livewire\Livewire;
@@ -23,8 +24,10 @@ final class FulfillmentModal extends Component
     use ConfigurableComponent;
     use SearchesNearby;
 
+    #[Locked]
     public array $timeslotDates = [];
 
+    #[Locked]
     public array $timeslotTimes = [];
 
     public string $orderType = '';
@@ -35,12 +38,16 @@ final class FulfillmentModal extends Component
 
     public string $orderTime = '';
 
+    #[Locked]
     public string $defaultOrderType = Location::DELIVERY;
 
+    #[Locked]
     public bool $showAddressPicker = false;
 
+    #[Locked]
     public ?bool $hideDeliveryAddress = null;
 
+    #[Locked]
     public ?bool $previewMode = false;
 
     #[Session]

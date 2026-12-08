@@ -10,6 +10,7 @@ use Igniter\Socialite\Classes\ProviderManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -25,14 +26,18 @@ final class Socialite extends Component
         'sign-in-with-apple' => ['name' => 'Apple', 'icon' => 'apple'],
     ];
 
+    #[Locked]
     public string $errorPage = 'account.login';
 
+    #[Locked]
     public string $successPage = 'account.account';
 
+    #[Locked]
     public bool $confirm = false;
 
     public ?string $email = null;
 
+    #[Locked]
     public array $links = [];
 
     public static function componentMeta(): array

@@ -16,6 +16,7 @@ use Igniter\User\Facades\Auth;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
 
@@ -25,25 +26,34 @@ final class OrderPreview extends Component
     use UsesPage;
 
     /** The parameter name used for the order hash code */
+    #[Locked]
     public string $hashParamName = 'hash';
 
+    #[Locked]
     public ?string $hash = null;
 
+    #[Locked]
     public string $loginPage = 'account.login';
 
     /** Account Orders Page */
+    #[Locked]
     public string $ordersPage = 'account.orders';
 
+    #[Locked]
     public string $checkoutPage = 'checkout.checkout';
 
     /** Menus Page, page to redirect to when a user clicks the re-order button */
+    #[Locked]
     public string $menusPage = 'local.menus';
 
+    #[Locked]
     public string $loginUrl = '';
 
     /** Whether to hide the reorder button, should be hidden on the checkout success page */
+    #[Locked]
     public bool $hideReorderBtn = true;
 
+    #[Locked]
     public bool $showCancelButton = false;
 
     protected OrderManager $orderManager;

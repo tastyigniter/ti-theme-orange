@@ -14,6 +14,7 @@ use Igniter\System\Facades\Assets;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Redirect;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -26,10 +27,12 @@ final class CartBox extends Component
     use UsesPage;
 
     /** Checkout Page */
+    #[Locked]
     public string $checkoutPage = 'checkout.checkout';
 
     public int|float $tipAmount = 0;
 
+    #[Locked]
     public bool $isCustomTip = false;
 
     public ?string $couponCode = null;

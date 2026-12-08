@@ -11,6 +11,7 @@ use Igniter\Orange\Livewire\Forms\SettingsForm;
 use Igniter\User\Actions\LogoutCustomer;
 use Igniter\User\Facades\Auth;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class AccountSettings extends Component
@@ -19,6 +20,7 @@ final class AccountSettings extends Component
 
     public SettingsForm $form;
 
+    #[Locked]
     public string $loginPage = 'account.login';
 
     public static function componentMeta(): array

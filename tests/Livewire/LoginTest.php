@@ -94,9 +94,7 @@ it('logs in user and redirects to custom url', function(): void {
 it('logs in user and redirects to configured redirect page', function(): void {
     $customer = Customer::factory()->create();
 
-    Livewire::test(Login::class)
-        ->set('intendedRedirect', false)
-        ->set('redirectPage', 'account.orders')
+    Livewire::test(Login::class, ['intendedRedirect' => false, 'redirectPage' => 'account.orders'])
         ->set('form.email', $customer->email)
         ->set('form.password', 'password')
         ->set('form.remember', true)

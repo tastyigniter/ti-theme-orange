@@ -107,9 +107,7 @@ it('mounts component correctly', function(): void {
 it('loads menu items correctly when pagination is disabled', function(): void {
     $menu = Menu::factory()->hasCategories(3)->create();
 
-    Livewire::test(MenuItemList::class)
-        ->set('showThumb', true)
-        ->set('itemsPerPage', -1)
+    Livewire::test(MenuItemList::class, ['showThumb' => true, 'itemsPerPage' => -1])
         ->assertSet('selectedCategorySlug', '')
         ->assertViewHas('menuList')
         ->assertViewHas('menuListCategories')

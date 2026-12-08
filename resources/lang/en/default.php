@@ -184,6 +184,8 @@ return [
         'button_choose_table' => 'Continue with this table',
         'button_no_preference' => 'No preference, choose for me',
         'button_change_table' => 'Change table',
+        'alert_date_unavailable' => 'Bookings are not available on the selected date.',
+        'alert_time_unavailable' => 'The selected time is not available on the selected date.',
     ],
 
     'contact' => [

@@ -10,6 +10,7 @@ use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Livewire\Forms\RegisterForm;
 use Igniter\User\Actions\RegisterCustomer;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -23,16 +24,22 @@ final class Register extends Component
     #[Url(as: 'code')]
     public string $activationCode = '';
 
+    #[Locked]
     public string $activationPage = 'account.register';
 
+    #[Locked]
     public ?string $agreeTermsSlug = null;
 
+    #[Locked]
     public bool $requireRegistrationTerms = false;
 
+    #[Locked]
     public bool $registrationAllowed = true;
 
+    #[Locked]
     public string $redirectPage = 'account.account';
 
+    #[Locked]
     public string $loginPage = 'account.login';
 
     public static function componentMeta(): array
@@ -82,8 +89,8 @@ final class Register extends Component
 
     public function mount(): void
     {
-        $this->registrationAllowed = (bool)setting('allow_registration', true);
-        $this->requireRegistrationTerms = $this->agreeTermsSlug !== null && $this->agreeTermsSlug !== '';
+        $this->registrationAllowed = $this->registrationIsAllowed();
+        $this->requireRegistrationTerms = $this->registrationTermsAreRequired();
 
         if ($this->activationCode !== '') {
             $this->onActivate();
@@ -92,7 +99,7 @@ final class Register extends Component
 
     public function onRegister()
     {
-        throw_unless($this->registrationAllowed,
+        throw_unless($this->registrationIsAllowed(),
             new ApplicationException(lang('igniter.user::default.login.alert_registration_disabled')));
 
         $this->form->validate();
@@ -115,6 +122,16 @@ final class Register extends Component
         return $customer->is_activated
             ? redirect()->intended($this->safeRedirectUrl(get('redirect'), page_url($this->redirectPage)))
             : redirect()->to($this->safeRedirectUrl(get('redirect'), page_url($this->loginPage)));
+    }
+
+    public function registrationIsAllowed(): bool
+    {
+        return (bool)setting('allow_registration', true);
+    }
+
+    public function registrationTermsAreRequired(): bool
+    {
+        return $this->agreeTermsSlug !== null && $this->agreeTermsSlug !== '';
     }
 
     /**

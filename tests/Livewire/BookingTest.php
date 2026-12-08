@@ -19,6 +19,7 @@ use Igniter\Reservation\Models\ReservationTableHold;
 use Igniter\User\Models\Customer;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function(): void {
@@ -154,7 +155,7 @@ it('returns available dates', function(): void {
 it('saves and validate booking', function(): void {
     Livewire::test(Booking::class)
         ->set('guest', 5)
-        ->set('date', '2022-12-31')
+        ->set('date', now()->addDays(4)->toDateString())
         ->set('time', '12:00')
         ->call('onSave')
         ->assertSet('pickerStep', Booking::STEP_TIMESLOT);
@@ -163,7 +164,7 @@ it('saves and validate booking', function(): void {
 it('selects time and move to booking step', function(): void {
     Livewire::test(Booking::class)
         ->set('guest', 5)
-        ->set('date', '2022-12-31')
+        ->set('date', now()->addDays(4)->toDateString())
         ->set('time', '12:00')
         ->call('onSelectTime', '12:00')
         ->assertSet('pickerStep', Booking::STEP_BOOKING);
@@ -299,6 +300,124 @@ it('handles booking failure gracefully when booking deadlock is detected', funct
         ->set('form.telephone', '1234567890')
         ->call('onComplete')
         ->assertDispatched('booking::alert');
+});
+
+function fillBookingForm($component, array $overrides = [])
+{
+    $values = array_merge([
+        'guest' => 5,
+        'date' => now()->addDays(4)->toDateString(),
+        'time' => '12:00',
+        'form.firstName' => 'John',
+        'form.lastName' => 'Doe',
+        'form.email' => 'john@email.com',
+        'form.telephone' => '1234567890',
+    ], $overrides);
+
+    foreach ($values as $property => $value) {
+        $component->set($property, $value);
+    }
+
+    return $component;
+}
+
+it('does not let the browser change the booking limits', function(string $property, mixed $value): void {
+    Livewire::test(Booking::class)->set($property, $value);
+})->with([
+    'min guest size' => ['minGuestSize', 1],
+    'max guest size' => ['maxGuestSize', 1000],
+    'start date' => ['startDate', '2000-01-01'],
+    'end date' => ['endDate', '2099-01-01'],
+    'dates' => ['dates', []],
+    'disabled dates' => ['disabledDates', []],
+    'telephone required' => ['telephoneIsRequired', false],
+    'success page' => ['successPage', 'https://evil.test'],
+    'table' => ['tableId', 1],
+])->throws(CannotUpdateLockedPropertyException::class);
+
+it('checks the guest number against the location limit at submit time', function(): void {
+    $component = Livewire::test(Booking::class)->assertSet('maxGuestSize', 20);
+
+    $this->location->settings()->create(['item' => 'booking', 'data' => ['max_guest_count' => 10]]);
+    $this->location->reloadRelations();
+
+    fillBookingForm($component, ['guest' => 15])
+        ->call('onComplete')
+        ->assertHasErrors(['form.guest' => 'Number of guests must be between 2 and 10']);
+});
+
+it('rejects a booking with no guest number, date or time', function(string $property, string $error): void {
+    fillBookingForm(Livewire::test(Booking::class), [$property => null])
+        ->call('onComplete')
+        ->assertHasErrors($error);
+})->with([
+    'guest' => ['guest', 'form.guest'],
+    'date' => ['date', 'form.date'],
+    'time' => ['time', 'form.time'],
+]);
+
+it('rejects a booking date outside the booking window', function(string $date): void {
+    fillBookingForm(Livewire::test(Booking::class), ['date' => $date])
+        ->call('onComplete')
+        ->assertHasErrors('form.date');
+})->with([
+    'in the past' => fn() => now()->subDays(10)->toDateString(),
+    'past the max advance time' => fn() => now()->addMonths(9)->toDateString(),
+    'invalid date' => ['2026-13-45'],
+]);
+
+it('rejects a past date when choosing the date and guests', function(): void {
+    Livewire::test(Booking::class)
+        ->set('guest', 5)
+        ->set('date', now()->subDays(10)->toDateString())
+        ->call('onSave')
+        ->assertHasErrors('date')
+        ->assertSet('pickerStep', Booking::STEP_PICKER);
+});
+
+it('rejects a booking on a day the location is closed', function(): void {
+    Location::current()->reloadRelations();
+    WorkingHour::query()->where('type', LocationModel::OPENING)->update(['status' => 0]);
+    Location::current()->reloadRelations();
+
+    fillBookingForm(Livewire::test(Booking::class))
+        ->call('onComplete')
+        ->assertHasErrors(['form.date' => lang('igniter.orange::default.booking.alert_date_unavailable')]);
+});
+
+it('rejects a booking time that is not one of the time slots', function(): void {
+    fillBookingForm(Livewire::test(Booking::class), ['time' => '03:17'])
+        ->call('onComplete')
+        ->assertHasErrors(['form.time' => lang('igniter.orange::default.booking.alert_time_unavailable')]);
+
+    Livewire::test(Booking::class)
+        ->set('guest', 5)
+        ->set('date', now()->addDays(4)->toDateString())
+        ->call('onSelectTime', '03:17')
+        ->assertHasErrors(['time' => lang('igniter.orange::default.booking.alert_time_unavailable')])
+        ->assertSet('pickerStep', Booking::STEP_PICKER);
+});
+
+it('accepts a booking time that is one of the time slots', function(): void {
+    $component = Livewire::test(Booking::class)->set('date', now()->addDays(4)->toDateString());
+    $slot = $component->get('timeslots')->first()->format('H:i');
+
+    // An out-of-range guest number stops the booking before it is saved
+    fillBookingForm($component, ['guest' => 25, 'time' => $slot])
+        ->call('onComplete')
+        ->assertHasErrors('form.guest')
+        ->assertHasNoErrors(['form.date', 'form.time']);
+});
+
+it('requires a telephone number only when the component asks for one', function(): void {
+    fillBookingForm(Livewire::test(Booking::class), ['form.telephone' => null])
+        ->call('onComplete')
+        ->assertHasErrors('form.telephone');
+
+    fillBookingForm(Livewire::test(Booking::class, ['telephoneIsRequired' => false]), ['form.telephone' => null, 'guest' => 25])
+        ->call('onComplete')
+        ->assertHasErrors('form.guest')
+        ->assertHasNoErrors('form.telephone');
 });
 
 function enableTableSelection(LocationModel $location): DiningTable

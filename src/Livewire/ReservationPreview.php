@@ -10,16 +10,20 @@ use Igniter\Reservation\Models\Reservation;
 use Igniter\User\Facades\Auth;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class ReservationPreview extends Component
 {
     use ConfigurableComponent;
 
+    #[Locked]
     public string $hashParamName = 'hash';
 
+    #[Locked]
     public ?string $hash = null;
 
+    #[Locked]
     public bool $showCancelButton = false;
 
     /**

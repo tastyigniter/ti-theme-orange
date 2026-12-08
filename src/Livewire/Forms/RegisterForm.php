@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Igniter\Orange\Livewire\Forms;
 
+use Igniter\Orange\Livewire\Register;
 use Livewire\Form;
 
 final class RegisterForm extends Form
@@ -50,7 +51,14 @@ final class RegisterForm extends Form
             'password_confirmation' => ['required'],
             'telephone' => ['required'],
             'newsletter' => ['boolean'],
-            'terms' => ['sometimes', 'boolean'],
+            'terms' => $this->termsAreRequired() ? ['accepted'] : ['sometimes', 'boolean'],
         ];
+    }
+
+    protected function termsAreRequired(): bool
+    {
+        $component = $this->getComponent();
+
+        return $component instanceof Register && $component->registrationTermsAreRequired();
     }
 }

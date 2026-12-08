@@ -12,6 +12,7 @@ use Igniter\User\Facades\Auth;
 use Igniter\User\Models\Customer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Throwable;
@@ -23,10 +24,13 @@ final class Login extends Component
 
     public LoginForm $form;
 
+    #[Locked]
     public bool $registrationAllowed = true;
 
+    #[Locked]
     public string $redirectPage = 'account.account';
 
+    #[Locked]
     public bool $intendedRedirect = true;
 
     #[Url]

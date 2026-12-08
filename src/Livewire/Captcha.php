@@ -7,14 +7,17 @@ namespace Igniter\Orange\Livewire;
 use Igniter\Frontend\Models\CaptchaSettings;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class Captcha extends Component
 {
     use ConfigurableComponent;
 
+    #[Locked]
     public string $apiKey = '';
 
+    #[Locked]
     public string $lang = '';
 
     public static function componentMeta(): array
@@ -28,7 +31,8 @@ final class Captcha extends Component
 
     public function mount(): void
     {
-        $this->apiKey = CaptchaSettings::getApiSecretKey();
+        // The site key is public; the secret key must never reach the browser
+        $this->apiKey = (string)CaptchaSettings::get('api_site_key', ''); // @phpstan-ignore arguments.count
         $this->lang = CaptchaSettings::getLang();
     }
 
