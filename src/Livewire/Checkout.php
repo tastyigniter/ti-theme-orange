@@ -89,6 +89,14 @@ final class Checkout extends Component
 
     protected ?Order $order = null;
 
+    /**
+     * Keys that only came from the submitted payment fields. They reach the payment
+     * gateway but are never written to the order.
+     *
+     * @var array<int, string>
+     */
+    protected array $paymentOnlyFieldKeys = [];
+
     public static function componentMeta(): array
     {
         return [
@@ -233,7 +241,7 @@ final class Checkout extends Component
 
         $data = $this->validateCheckout($order);
 
-        $this->orderManager->saveOrder($order, $data);
+        $this->orderManager->saveOrder($order, $this->orderAttributes($data));
 
         $this->dispatch('checkout::validated');
 
@@ -263,7 +271,7 @@ final class Checkout extends Component
         try {
             $lockKey = 'checkout::confirm-'.$order->order_date.$order->order_time.'-'.$order->order_type;
             resolve(EnsureUniqueProcess::class)->attemptWithLock($lockKey, function() use ($data, $order): void {
-                $this->orderManager->saveOrder($order, $data);
+                $this->orderManager->saveOrder($order, $this->orderAttributes($data));
             });
 
             if ($this->isInitialCheckoutStep()) {
@@ -407,18 +415,28 @@ final class Checkout extends Component
         });
 
         $data = $this->validate($rules, $messages, $attributes);
-        $data = array_merge(
+        $paymentFields = (array)array_pull($data, 'fields.payment_fields', []);
+        $orderData = array_merge(
             $this->checkoutFieldData(),
-            array_pull($data, 'fields.payment_fields', []),
             array_pull($data, 'fields', []),
             $data,
         );
+
+        // Payment fields are for the payment gateway only, never the order record.
+        $this->paymentOnlyFieldKeys = array_keys(array_diff_key($paymentFields, $orderData));
+
+        $data = array_merge($paymentFields, $orderData);
 
         $this->orderManager->applyCurrentPaymentFee($this->fields['payment']);
 
         Event::dispatch('igniter.orange.validateCheckout', [$data, $order]);
 
         return $data;
+    }
+
+    protected function orderAttributes(array $data): array
+    {
+        return array_except($data, $this->paymentOnlyFieldKeys);
     }
 
     protected function checkoutFieldData(): array

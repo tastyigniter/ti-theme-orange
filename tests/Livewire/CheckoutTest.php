@@ -512,6 +512,62 @@ it('onConfirm ignores submitted fields the checkout form does not define', funct
         ->and($order->assignee_id)->toBeNull();
 });
 
+it('onConfirm keeps payment fields out of the saved order but passes them to the gateway', function(): void {
+    Event::fake(['igniter.orange.validateCheckout']);
+    setupCheckout();
+    $order = Order::factory()->create([
+        'customer_id' => null,
+        'order_type' => Location::COLLECTION,
+        'processed' => 0,
+        'status_id' => 0,
+        'assignee_id' => null,
+        'invoice_prefix' => null,
+        'invoice_date' => null,
+        'comment' => null,
+    ]);
+    $orderManager = resolve(OrderManager::class);
+    $orderManager->setCurrentOrderId($order->order_id);
+    LocationFacade::updateOrderType($order->order_type);
+    $payment = Payment::firstWhere('code', 'cod');
+    $payment->class_name = TestPaymentCapturesData::class;
+    $payment->save();
+    TestPaymentCapturesData::$captured = null;
+
+    Livewire::test(Checkout::class)
+        ->set('agreeTermsSlug', '')
+        ->set('hideTelephoneField', true)
+        ->set('hideDeliveryCommentField', true)
+        ->set('fields.first_name', 'John')
+        ->set('fields.last_name', 'Doe')
+        ->set('fields.email', 'test@example.com')
+        ->set('fields.comment', 'Real comment')
+        ->set('fields.payment', 'cod')
+        ->set('fields.payment_fields', [
+            'gateway_token' => 'tok_123',
+            'comment' => 'Injected comment',
+            'invoice_prefix' => '<script>alert(1)</script>',
+            'invoice_date' => '2020-01-01 00:00:00',
+            'processed' => 1,
+            'status_id' => 1,
+            'assignee_id' => 1,
+            'delivery_comment' => 'Injected delivery comment',
+        ])
+        ->dispatch('checkout::confirm');
+
+    $order->refresh();
+    expect($order->first_name)->toBe('John')
+        ->and($order->comment)->toBe('Real comment')
+        ->and($order->delivery_comment)->toBeNull()
+        ->and($order->invoice_prefix)->toBeNull()
+        ->and($order->invoice_date)->toBeNull()
+        ->and($order->isPaymentProcessed())->toBeFalse()
+        ->and((int)$order->status_id)->toBe(0)
+        ->and($order->assignee_id)->toBeNull()
+        ->and(TestPaymentCapturesData::$captured)->toBeArray()
+        ->and(TestPaymentCapturesData::$captured['gateway_token'])->toBe('tok_123')
+        ->and(TestPaymentCapturesData::$captured['comment'])->toBe('Real comment');
+});
+
 it('onConfirm redirects when payment gateway redirects', function(): void {
     Event::fake(['igniter.orange.validateCheckout']);
     setupCheckout();
@@ -688,4 +744,25 @@ class TestPaymentWithProfile extends Cod
 
     #[Override]
     public function deletePaymentProfile(Customer $customer, PaymentProfile $profile) {}
+}
+
+class TestPaymentCapturesData extends BasePaymentGateway
+{
+    public static ?array $captured = null;
+
+    public static ?string $paymentFormView = 'igniter.payregister::_partials.cod.payment_form';
+
+    #[Override]
+    public function defineFieldsConfig(): string
+    {
+        return 'igniter.payregister::/models/cod';
+    }
+
+    #[Override]
+    public function processPaymentForm($data, $host, $order): bool
+    {
+        static::$captured = $data;
+
+        return false;
+    }
 }
