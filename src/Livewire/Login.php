@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Igniter\Orange\Livewire;
 
+use Igniter\Flame\Exception\ApplicationException;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Livewire\Forms\LoginForm;
 use Igniter\User\Actions\LoginCustomer;
+use Igniter\User\Actions\SendEmailVerification;
+use Igniter\User\Exceptions\EmailNotVerifiedException;
 use Igniter\User\Facades\Auth;
 use Igniter\User\Models\Customer;
 use Illuminate\Contracts\View\View;
@@ -32,6 +35,12 @@ final class Login extends Component
 
     #[Locked]
     public bool $intendedRedirect = true;
+
+    #[Locked]
+    public string $activationPage = 'account.register';
+
+    #[Locked]
+    public bool $showResendVerification = false;
 
     #[Url]
     public string $redirect = '';
@@ -59,6 +68,12 @@ final class Login extends Component
                 'type' => 'switch',
                 'default' => true,
                 'validationRule' => 'required|boolean',
+            ],
+            'activationPage' => [
+                'label' => 'Page with the registration component that verifies the email address link.',
+                'type' => 'select',
+                'options' => self::getThemePageOptions(...),
+                'validationRule' => 'required|regex:/^[a-z0-9\-_\.]+$/i',
             ],
         ];
     }
@@ -104,8 +119,28 @@ final class Login extends Component
                     : $this->redirect(page_url($this->redirectPage));
             }
         }, function(Throwable $e): never {
+            $this->showResendVerification = $e instanceof EmailNotVerifiedException;
+
             throw ValidationException::withMessages(['form.email' => $e->getMessage()]);
         });
+    }
+
+    public function onResendVerification(): void
+    {
+        $this->validateOnly('form.email');
+
+        try {
+            resolve(SendEmailVerification::class)->handle(
+                $this->form->email,
+                fn(string $code): string => page_url($this->activationPage).'?code='.$code,
+            );
+        } catch (ApplicationException $e) {
+            throw ValidationException::withMessages(['form.email' => $e->getMessage()]);
+        }
+
+        $this->showResendVerification = false;
+
+        flash()->success(lang('igniter.user::default.login.alert_verification_sent'));
     }
 
     protected function getRedirectIntendedUrl(): ?string

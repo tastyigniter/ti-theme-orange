@@ -23,6 +23,9 @@ final class AccountSettings extends Component
     #[Locked]
     public string $loginPage = 'account.login';
 
+    #[Locked]
+    public string $activationPage = 'account.register';
+
     public static function componentMeta(): array
     {
         return [
@@ -39,6 +42,12 @@ final class AccountSettings extends Component
                 'label' => 'Login page',
                 'type' => 'select',
                 'options' => [self::class, 'getThemePageOptions'],
+            ],
+            'activationPage' => [
+                'label' => 'Page with the registration component that verifies the email address link.',
+                'type' => 'select',
+                'options' => [self::class, 'getThemePageOptions'],
+                'validationRule' => 'required|regex:/^[a-z0-9\-_\.]+$/i',
             ],
         ];
     }
@@ -82,10 +91,21 @@ final class AccountSettings extends Component
 
         $customer->save();
 
-        if ($passwordChanged || $customer->email !== $oldEmail) {
+        $emailChanged = $customer->email !== $oldEmail;
+        if ($emailChanged) {
+            // The new email address must be verified before the customer can sign in again.
+            $customer->markEmailAsUnverified();
+            $customer->sendEmailVerification(fn(string $code): string => page_url($this->activationPage).'?code='.$code);
+        }
+
+        if ($passwordChanged || $emailChanged) {
             Cart::keepSession(function(): void {
                 resolve(LogoutCustomer::class)->handle();
             });
+
+            if ($emailChanged) {
+                flash()->overlay(lang('igniter.user::default.settings.alert_email_changed_verify'));
+            }
 
             return redirect()->to(page_url($this->loginPage));
         }

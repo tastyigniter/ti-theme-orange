@@ -107,21 +107,17 @@ final class Register extends Component
         $action = resolve(RegisterCustomer::class);
         $customer = $action->handle($this->form->except(['password_confirm', 'terms']));
 
-        if ($customer->is_activated) {
-            $customer->mailSendRegistration(['account_login_link' => page_url($this->loginPage)]);
-        } else {
-            $customer->mailSendEmailVerification([
-                'account_activation_link' => page_url($this->activationPage).'?code='.$customer->getActivationCode(),
-            ]);
-        }
+        // Every new customer must verify the email address before signing in.
+        $customer->sendEmailVerification(fn(string $code): string => $this->activationLink($code));
 
-        $customer->is_activated
-            ? flash()->success(lang('igniter.user::default.login.alert_account_created'))
-            : flash()->overlay(lang('igniter.user::default.login.alert_account_activation'));
+        flash()->overlay(lang('igniter.user::default.login.alert_account_activation'));
 
-        return $customer->is_activated
-            ? redirect()->intended($this->safeRedirectUrl(get('redirect'), page_url($this->redirectPage)))
-            : redirect()->to($this->safeRedirectUrl(get('redirect'), page_url($this->loginPage)));
+        return redirect()->to($this->safeRedirectUrl(get('redirect'), page_url($this->loginPage)));
+    }
+
+    protected function activationLink(string $code): string
+    {
+        return page_url($this->activationPage).'?code='.$code;
     }
 
     public function registrationIsAllowed(): bool
@@ -170,6 +166,14 @@ final class Register extends Component
         $customer = $action->activate($this->activationCode);
 
         $customer->mailSendRegistration(['account_login_link' => page_url($this->loginPage)]);
+
+        if (!$customer->is_activated) {
+            flash()->overlay(lang('igniter.user::default.login.alert_account_pending_approval'));
+
+            return redirect()->to(page_url($this->loginPage));
+        }
+
+        flash()->success(lang('igniter.user::default.login.alert_email_verified'));
 
         return redirect()->to(page_url($this->redirectPage));
     }
