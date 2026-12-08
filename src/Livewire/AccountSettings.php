@@ -71,10 +71,16 @@ final class AccountSettings extends Component
 
         $this->form->validate();
 
-        $customer->fill($this->form->except(['old_password', 'password_confirmation']));
+        $customer->fill($this->form->except(['old_password', 'password', 'password_confirmation']));
+
+        $passwordChanged = $this->form->password !== '';
+        if ($passwordChanged) {
+            $customer->password = $this->form->password;
+        }
+
         $customer->save();
 
-        if ($this->form->old_password || $customer->email !== $oldEmail) {
+        if ($passwordChanged || $customer->email !== $oldEmail) {
             Cart::keepSession(function(): void {
                 resolve(LogoutCustomer::class)->handle();
             });

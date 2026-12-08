@@ -7,6 +7,7 @@ use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Orange\Livewire\AccountSettings;
 use Igniter\User\Facades\Auth;
 use Igniter\User\Models\Customer;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
 beforeEach(function(): void {
@@ -89,4 +90,64 @@ it('logs out if email is changed', function(): void {
 
     $this->customer->refresh();
     expect($this->customer->email)->toBe('new@email.com');
+});
+
+it('keeps the current password when updating other settings', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.first_name', 'New')
+        ->call('onUpdate')
+        ->assertHasNoErrors();
+
+    $this->customer->refresh();
+    expect($this->customer->first_name)->toBe('New')
+        ->and(Hash::check('password', $this->customer->password))->toBeTrue()
+        ->and(Hash::check('', $this->customer->password))->toBeFalse();
+});
+
+it('requires the current password to set a new password', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.password', 'new-password')
+        ->set('form.password_confirmation', 'new-password')
+        ->call('onUpdate')
+        ->assertHasErrors(['form.old_password' => 'required_with']);
+
+    expect(Hash::check('password', $this->customer->refresh()->password))->toBeTrue();
+});
+
+it('rejects an incorrect current password', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.old_password', 'wrong-password')
+        ->set('form.password', 'new-password')
+        ->set('form.password_confirmation', 'new-password')
+        ->call('onUpdate')
+        ->assertHasErrors(['form.old_password' => 'current_password']);
+
+    expect(Hash::check('password', $this->customer->refresh()->password))->toBeTrue();
+});
+
+it('requires a new password when the current password is given', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.old_password', 'password')
+        ->call('onUpdate')
+        ->assertHasErrors(['form.password' => 'required_with']);
+
+    expect(Hash::check('password', $this->customer->refresh()->password))->toBeTrue();
+});
+
+it('changes the password and logs out with the correct current password', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.old_password', 'password')
+        ->set('form.password', 'new-password')
+        ->set('form.password_confirmation', 'new-password')
+        ->call('onUpdate')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    expect(Auth::check())->toBeFalse()
+        ->and(Hash::check('new-password', $this->customer->refresh()->password))->toBeTrue();
 });

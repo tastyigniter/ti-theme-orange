@@ -56,8 +56,8 @@ final class SettingsForm extends Form
             'telephone' => ['string'],
             'email' => ['required', 'email:filter', 'max:96', Rule::unique('customers', 'email')->ignore(Auth::user()->getKey(), 'customer_id')],
             'newsletter' => ['boolean'],
-            'old_password' => ['sometimes', 'min:6', 'max:32', 'current_password'],
-            'password' => ['required_with:old_password', 'min:6', 'max:32', 'confirmed'],
+            'old_password' => ['required_with:password', 'current_password'],
+            'password' => ['nullable', 'required_with:old_password', 'string', 'min:6', 'max:32', 'confirmed'],
             'password_confirmation' => ['string'],
         ];
     }
