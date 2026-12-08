@@ -111,8 +111,10 @@ final class Login extends Component
                 'remember' => $this->form->remember,
             ])->handle();
 
-            if ($this->redirect !== '') {
-                $this->redirect(page_url($this->redirect));
+            $redirectUrl = $this->redirect !== '' ? safe_redirect_url(page_url($this->redirect), '') : '';
+
+            if ($redirectUrl !== '') {
+                $this->redirect($redirectUrl);
             } else {
                 $this->intendedRedirect
                     ? $this->redirectIntended(page_url($this->redirectPage))
@@ -150,7 +152,7 @@ final class Login extends Component
         }
 
         $previousUrl = url()->previous();
-        if (!$previousUrl || $previousUrl === url()->current() || !str_starts_with($previousUrl, url('/'))) {
+        if (!$previousUrl || $previousUrl === url()->current() || safe_redirect_url($previousUrl, '') === '') {
             return null;
         }
 

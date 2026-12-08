@@ -97,6 +97,56 @@ it('logs in user and redirects to custom url', function(): void {
         ->assertRedirect(page_url('account.orders'));
 });
 
+it('logs in user and follows a redirect that stays on this site', function(string $target): void {
+    $customer = Customer::factory()->create();
+
+    Livewire::withQueryParams(['redirect' => $target])
+        ->test(Login::class)
+        ->set('form.email', $customer->email)
+        ->set('form.password', 'password')
+        ->call('onLogin')
+        ->assertRedirect(str_starts_with($target, '/') ? url($target) : $target);
+})->with([
+    'relative path' => ['/account/order/5?hash=abc'],
+    'absolute url on this site' => fn(): string => url('/menus'),
+]);
+
+it('logs in user and ignores a redirect that leaves this site', function(string $redirect, bool $intendedRedirect): void {
+    $customer = Customer::factory()->create();
+    redirect()->setIntendedUrl(url('/menus'));
+
+    Livewire::withQueryParams(['redirect' => $redirect])
+        ->test(Login::class, ['intendedRedirect' => $intendedRedirect, 'redirectPage' => 'account.orders'])
+        ->set('form.email', $customer->email)
+        ->set('form.password', 'password')
+        ->call('onLogin')
+        ->assertRedirect($intendedRedirect ? url('/menus') : page_url('account.orders'));
+})->with([
+    'external url' => ['https://evil.test/login'],
+    'protocol relative url' => ['//evil.test/login'],
+    'backslash trick' => ['/\\evil.test'],
+])->with([
+    'intended redirect' => [true],
+    'configured redirect page' => [false],
+]);
+
+it('does not set an intended redirect url when previous url only starts with this site url', function(string $suffix): void {
+    Livewire::withHeaders(['referer' => rtrim(url('/'), '/').$suffix])
+        ->test(Login::class);
+
+    expect(redirect()->getIntendedUrl())->toBeNull();
+})->with([
+    'longer host' => ['.evil.test/login'],
+    'credentials before another host' => ['@evil.test/login'],
+]);
+
+it('sets an intended redirect url when previous url is on this site', function(): void {
+    Livewire::withHeaders(['referer' => url('/menus')])
+        ->test(Login::class);
+
+    expect(redirect()->getIntendedUrl())->toBe(url('/menus'));
+});
+
 it('logs in user and redirects to configured redirect page', function(): void {
     $customer = Customer::factory()->create();
 

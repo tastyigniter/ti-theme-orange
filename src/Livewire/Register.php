@@ -42,6 +42,12 @@ final class Register extends Component
     #[Locked]
     public string $loginPage = 'account.login';
 
+    /**
+     * Page name or same-site URL to go to after signing up, from the ?redirect= query parameter.
+     */
+    #[Url]
+    public string $redirect = '';
+
     public static function componentMeta(): array
     {
         return [
@@ -112,7 +118,9 @@ final class Register extends Component
 
         flash()->overlay(lang('igniter.user::default.login.alert_account_activation'));
 
-        return redirect()->to($this->safeRedirectUrl(get('redirect'), page_url($this->loginPage)));
+        $loginUrl = page_url($this->loginPage);
+
+        return redirect()->to($this->redirect !== '' ? safe_redirect_url(page_url($this->redirect), $loginUrl) : $loginUrl);
     }
 
     protected function activationLink(string $code): string
@@ -128,30 +136,6 @@ final class Register extends Component
     public function registrationTermsAreRequired(): bool
     {
         return $this->agreeTermsSlug !== null && $this->agreeTermsSlug !== '';
-    }
-
-    /**
-     * The redirect query parameter comes from the request, so only paths on this
-     * site are followed. Anything else, such as https://evil.test or
-     * //evil.test, falls back to the configured page.
-     */
-    protected function safeRedirectUrl(mixed $url, string $fallback): string
-    {
-        if (!is_string($url) || $url === '' || preg_match('/[\\\\\x00-\x1F]/', $url)) {
-            return $fallback;
-        }
-
-        if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
-            return $url;
-        }
-
-        $host = parse_url($url, PHP_URL_HOST);
-        $scheme = parse_url($url, PHP_URL_SCHEME);
-
-        return is_string($host) && in_array($scheme, ['http', 'https'], true)
-        && strcasecmp($host, (string)parse_url(url('/'), PHP_URL_HOST)) === 0
-            ? $url
-            : $fallback;
     }
 
     public function onActivate()

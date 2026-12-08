@@ -18,7 +18,6 @@ use Igniter\User\Models\CustomerGroup;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
-use ReflectionMethod;
 
 it('initialize component correctly', function(): void {
     $component = new Register;
@@ -180,25 +179,29 @@ it('registers customer and sends email verification', function(): void {
     Mail::assertQueued(AnonymousTemplateMailable::class, fn($mail): bool => $mail->getTemplateCode() === 'igniter.user::mail.activation');
 });
 
-it('only follows sign-up redirects to this site', function(mixed $redirect, string $expected): void {
-    $method = new ReflectionMethod(Register::class, 'safeRedirectUrl');
+it('follows a sign-up redirect only when it stays on this site', function(string $redirect, ?string $expected): void {
+    Mail::fake();
 
-    expect($method->invoke(new Register, $redirect, '/fallback'))->toBe($expected);
+    Livewire::withQueryParams(['redirect' => $redirect])
+        ->test(Register::class)
+        ->set('form.first_name', 'John')
+        ->set('form.last_name', 'Doe')
+        ->set('form.email', 'test@example.com')
+        ->set('form.password', 'password')
+        ->set('form.password_confirmation', 'password')
+        ->set('form.telephone', '123456789')
+        ->set('form.terms', true)
+        ->call('onRegister')
+        ->assertRedirect($expected ?? page_url('account.login'));
 })->with([
+    'page name' => fn(): array => ['account.orders', page_url('account.orders')],
     'relative path' => ['/account/orders', '/account/orders'],
-    'other host' => ['https://evil.test/login', '/fallback'],
-    'protocol relative' => ['//evil.test', '/fallback'],
-    'backslash trick' => ['/\\evil.test', '/fallback'],
-    'javascript scheme' => ['javascript:alert(1)', '/fallback'],
-    'missing' => [null, '/fallback'],
-    'array input' => [['/x'], '/fallback'],
+    'absolute url on this site' => fn(): array => [url('/menus'), url('/menus')],
+    'other host' => ['https://evil.test/login', null],
+    'protocol relative' => ['//evil.test', null],
+    'backslash trick' => ['/\\evil.test', null],
+    'empty' => ['', null],
 ]);
-
-it('follows a sign-up redirect to an absolute url on this site', function(): void {
-    $method = new ReflectionMethod(Register::class, 'safeRedirectUrl');
-
-    expect($method->invoke(new Register, url('/menus'), '/fallback'))->toBe(url('/menus'));
-});
 
 it('does not let the browser change its registration settings', function(string $property, mixed $value): void {
     setting()->set('allow_registration', false);
