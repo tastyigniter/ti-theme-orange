@@ -40,8 +40,26 @@ window.OrangeCartItemOptions = (min, max, linkedValueIds = [], menuOptionId = nu
             if (!this.linkedValueIds.length) return true
             const menuOptions = Object.values(this.$wire.menuOptions ?? {})
             return menuOptions.some((opt) => {
-                const vals = [].concat(opt?.option_values ?? [])
-                return vals.some((v) => this.linkedValueIds.includes(+v))
+                return this.chosenValueIds(opt?.option_values).some((id) => this.linkedValueIds.includes(id))
+            })
+        },
+        /**
+         * Returns the chosen value ids from a list of ids, a single id, or values
+         * keyed by id ({qty}) as quantity options store them. A qty below 1 is not chosen.
+         * Mirrors Igniter\Cart\Classes\CartManager::getChosenOptionValueIds().
+         */
+        chosenValueIds(optionValues) {
+            if (optionValues === null || optionValues === undefined || optionValues === '') return []
+            if (typeof optionValues !== 'object') return [+optionValues]
+
+            return Object.entries(optionValues).flatMap(([key, value]) => {
+                if (value && typeof value === 'object') {
+                    return (parseInt(value.qty ?? 1) || 0) > 0 ? [+(value.id ?? key)] : []
+                }
+                if (value === true) return [+key]
+                if (value === false || value === null || value === undefined || value === '') return []
+
+                return [+value]
             })
         },
         collectSelectedEntries() {

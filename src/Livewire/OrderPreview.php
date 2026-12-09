@@ -297,7 +297,17 @@ final class OrderPreview extends Component
                 continue;
             }
 
+            // Groups hidden by their "Conditional On" values given this order's selections are not required.
+            $hiddenMenuOptionIds = $cartManager->getHiddenMenuOptionIds($currentMenuOptions, collect($resolvedSelections)
+                ->map(fn(array $values): array => ['option_values' => $values])
+                ->all(),
+            );
+
             foreach ($currentMenuOptions as $menuOptionId => $menuOption) {
+                if (in_array($menuOptionId, $hiddenMenuOptionIds)) {
+                    continue;
+                }
+
                 try {
                     $cartManager->validateMenuItemOption(
                         $menuOption,

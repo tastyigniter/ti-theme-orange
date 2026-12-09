@@ -726,3 +726,61 @@ it('skips unresolvable option values when normalizing historical order options',
         ->and($optionValues[0]['id'])->toBe($menuOption->getKey())
         ->and($optionValues[0]['values'])->toBeEmpty();
 });
+
+it('reorders an item without requiring option groups hidden by its conditional choices', function(): void {
+    $menu = Menu::factory()->create(['minimum_qty' => 1]);
+    $menu->locations()->attach($this->order->location);
+
+    $mealOption = MenuOption::factory()->create(['option_name' => 'Meal', 'display_type' => 'radio']);
+    $mealType = $menu->menu_options()->create(['option_id' => $mealOption->getKey(), 'is_required' => true, 'priority' => 1]);
+    $subOnly = $mealType->menu_option_values()->create([
+        'option_value_id' => MenuOptionValue::factory()->create(['option_id' => $mealOption->getKey(), 'name' => 'Sub only', 'price' => 0])->getKey(),
+    ]);
+    $combo = $mealType->menu_option_values()->create([
+        'option_value_id' => MenuOptionValue::factory()->create(['option_id' => $mealOption->getKey(), 'name' => 'Combo', 'price' => 4])->getKey(),
+    ]);
+
+    $drinkOption = MenuOption::factory()->create(['option_name' => 'Drink', 'display_type' => 'radio']);
+    $drink = $menu->menu_options()->create(['option_id' => $drinkOption->getKey(), 'is_required' => true, 'priority' => 2]);
+    $drink->menu_option_values()->create([
+        'option_value_id' => MenuOptionValue::factory()->create(['option_id' => $drinkOption->getKey(), 'name' => 'Cola', 'price' => 1])->getKey(),
+    ]);
+    $drink->linkedOptionValues()->attach($combo->getKey());
+
+    $orderMenu = $this->order->menus()->create([
+        'menu_id' => $menu->getKey(),
+        'name' => $menu->menu_name,
+        'quantity' => 1,
+        'price' => $menu->menu_price,
+        'subtotal' => $menu->menu_price,
+        'option_values' => CartItemOptions::make([
+            CartItemOption::fromArray([
+                'id' => $mealType->getKey(),
+                'name' => 'Meal',
+                'values' => CartItemOptionValues::make([
+                    CartItemOptionValue::fromArray(['id' => $subOnly->getKey(), 'name' => 'Sub only', 'price' => 0, 'qty' => 1]),
+                ]),
+            ]),
+        ]),
+    ]);
+
+    $orderMenu->menu_options()->create([
+        'order_id' => $this->order->getKey(),
+        'menu_option_id' => $mealType->getKey(),
+        'menu_option_value_id' => $subOnly->getKey(),
+        'order_option_name' => 'Sub only',
+        'order_option_price' => 0,
+        'quantity' => 1,
+        'free_qty' => 0,
+    ]);
+
+    Livewire::test(OrderPreview::class, ['hash' => $this->order->hash])
+        ->call('onReOrder')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $cartManager = resolve(CartManager::class);
+    $cartManager->cartInstance($this->order->location_id);
+
+    expect($cartManager->getCart()->content()->first()->options->pluck('id')->all())->toBe([$mealType->getKey()]);
+});

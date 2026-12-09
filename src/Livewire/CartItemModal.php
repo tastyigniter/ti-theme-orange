@@ -180,8 +180,16 @@ final class CartItemModal extends ModalComponent
     {
         $errors = [];
         $selectedOptions = collect($this->menuOptions);
+        $menuOptions = $this->getMenuItemData()->getOptions();
 
-        foreach ($this->getMenuItemData()->getOptions() as $menuOption) {
+        // Groups hidden by their "Conditional On" values are not shown, so they are not validated.
+        $hiddenMenuOptionIds = $this->cartManager->getHiddenMenuOptionIds($menuOptions, $this->menuOptions ?? []);
+
+        foreach ($menuOptions as $menuOption) {
+            if (in_array($menuOption->getKey(), $hiddenMenuOptionIds)) {
+                continue;
+            }
+
             $selectedOption = $selectedOptions->get($menuOption->getKey());
             $selectedValues = array_filter((array)array_get($selectedOption, 'option_values', []));
 

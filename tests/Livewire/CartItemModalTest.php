@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Igniter\Orange\Tests\Livewire;
 
 use Igniter\Cart\Classes\AbstractOrderType;
+use Igniter\Cart\Classes\CartManager;
 use Igniter\Cart\Facades\Cart;
 use Igniter\Cart\Models\Menu;
+use Igniter\Cart\Models\MenuItemOption;
 use Igniter\Cart\Models\MenuOption;
+use Igniter\Cart\Models\MenuOptionValue;
 use Igniter\Local\Facades\Location;
 use Igniter\Local\Models\Location as LocationModel;
 use Igniter\Main\Traits\ConfigurableComponent;
@@ -173,4 +176,98 @@ it('returns cart item option quantity type value', function(): void {
     Livewire::test(CartItemModal::class, ['menuId' => $menu->getKey(), 'rowId' => $cartItem->rowId])
         ->call('getOptionQuantityTypeValue', 1113)
         ->assertReturned(1);
+});
+
+function createSubOrComboMenu(): array
+{
+    $menu = Menu::factory()->create(['menu_price' => 8, 'minimum_qty' => 1]);
+    $makeGroup = function(string $displayType, array $values, int $priority, array $linkedValueIds = []) use ($menu): MenuItemOption {
+        $option = MenuOption::factory()->create(['display_type' => $displayType]);
+        $menuOption = $menu->menu_options()->create(['option_id' => $option->getKey(), 'is_required' => true, 'priority' => $priority]);
+        foreach ($values as $name => $price) {
+            $optionValue = MenuOptionValue::factory()->create(['option_id' => $option->getKey(), 'name' => $name, 'price' => $price]);
+            $menuOption->menu_option_values()->create(['option_value_id' => $optionValue->getKey()]);
+        }
+
+        $menuOption->linkedOptionValues()->attach($linkedValueIds);
+
+        return $menuOption->fresh(['menu_option_values']);
+    };
+
+    $mealType = $makeGroup('radio', ['Sub only' => 0, 'Combo' => 4], 1);
+    $combo = $mealType->menu_option_values->firstWhere('name', 'Combo');
+
+    return [
+        'menu' => $menu,
+        'mealType' => $mealType,
+        'subOnly' => $mealType->menu_option_values->firstWhere('name', 'Sub only'),
+        'drink' => $makeGroup('radio', ['Cola' => 1, 'Water' => 0], 2, [$combo->getKey()]),
+        'side' => $makeGroup('select', ['Fries' => 0, 'Salad' => 1], 3, [$combo->getKey()]),
+        'combo' => $combo,
+    ];
+}
+
+it('saves a sub only item without the hidden combo groups', function(): void {
+    ['menu' => $menu, 'mealType' => $mealType, 'subOnly' => $subOnly] = createSubOrComboMenu();
+
+    Livewire::test(CartItemModal::class, ['menuId' => $menu->getKey()])
+        ->set('quantity', $menu->minimum_qty)
+        ->set('menuOptions', [
+            $mealType->getKey() => ['option_values' => (string)$subOnly->getKey()],
+        ])
+        ->call('onSave')
+        ->assertHasNoErrors()
+        ->assertDispatched('hideModal');
+
+    expect(resolve(CartManager::class)->getCart()->content()->first()->options->pluck('id')->all())->toBe([$mealType->getKey()]);
+});
+
+it('saves a combo item with its drink and side', function(): void {
+    ['menu' => $menu, 'mealType' => $mealType, 'combo' => $combo, 'drink' => $drink, 'side' => $side] = createSubOrComboMenu();
+
+    Livewire::test(CartItemModal::class, ['menuId' => $menu->getKey()])
+        ->set('quantity', $menu->minimum_qty)
+        ->set('menuOptions', [
+            $mealType->getKey() => ['option_values' => (string)$combo->getKey()],
+            $drink->getKey() => ['option_values' => (string)$drink->menu_option_values->firstWhere('name', 'Cola')->getKey()],
+            $side->getKey() => ['option_values' => [$side->menu_option_values->firstWhere('name', 'Salad')->getKey()]],
+        ])
+        ->call('onSave')
+        ->assertHasNoErrors()
+        ->assertDispatched('hideModal');
+
+    expect(resolve(CartManager::class)->getCart()->content()->first()->options->pluck('id')->all())
+        ->toBe([$mealType->getKey(), $drink->getKey(), $side->getKey()]);
+});
+
+it('still requires the combo groups when combo is chosen', function(): void {
+    ['menu' => $menu, 'mealType' => $mealType, 'combo' => $combo, 'drink' => $drink, 'side' => $side] = createSubOrComboMenu();
+
+    Livewire::test(CartItemModal::class, ['menuId' => $menu->getKey()])
+        ->set('quantity', $menu->minimum_qty)
+        ->set('menuOptions', [
+            $mealType->getKey() => ['option_values' => (string)$combo->getKey()],
+        ])
+        ->call('onSave')
+        ->assertHasErrors(['menuOptions.'.$drink->getKey(), 'menuOptions.'.$side->getKey()])
+        ->assertNotDispatched('hideModal');
+});
+
+it('drops choices sent for hidden combo groups from a sub only item', function(): void {
+    ['menu' => $menu, 'mealType' => $mealType, 'subOnly' => $subOnly, 'drink' => $drink] = createSubOrComboMenu();
+
+    Livewire::test(CartItemModal::class, ['menuId' => $menu->getKey()])
+        ->set('quantity', 1)
+        ->set('menuOptions', [
+            $mealType->getKey() => ['option_values' => (string)$subOnly->getKey()],
+            $drink->getKey() => ['option_values' => (string)$drink->menu_option_values->firstWhere('name', 'Cola')->getKey()],
+        ])
+        ->call('onSave')
+        ->assertHasNoErrors()
+        ->assertDispatched('hideModal');
+
+    $cartItem = resolve(CartManager::class)->getCart()->content()->first();
+
+    expect($cartItem->options->pluck('id')->all())->toBe([$mealType->getKey()])
+        ->and($cartItem->subtotal())->toBe(8.0);
 });
