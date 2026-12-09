@@ -257,6 +257,8 @@ final class Booking extends Component
             return;
         }
 
+        $this->resetErrorBag('tableId');
+
         try {
             $this->manager->tableSelection()->hold($tableId, $this->selectedDateTime(), (int)$this->guest, $this->tableHoldToken());
             $this->tableId = $tableId;
@@ -271,6 +273,7 @@ final class Booking extends Component
 
     public function onSkipTable(): void
     {
+        $this->resetErrorBag('tableId');
         $this->releaseTable();
         $this->pickerStep = self::STEP_BOOKING;
     }
@@ -359,6 +362,8 @@ final class Booking extends Component
             $this->pickerStep = $this->tableSelectionEnabled() ? self::STEP_TABLE : self::STEP_TIMESLOT;
             $this->addError($this->pickerStep === self::STEP_TABLE ? 'tableId' : 'time', $ex->getMessage());
             unset($this->floorPlan, $this->timeslots, $this->reducedTimeslots);
+
+            $this->dispatch('booking::alert', show: false);
         } catch (ApplicationException $ex) {
             $this->dispatch(
                 'booking::alert',

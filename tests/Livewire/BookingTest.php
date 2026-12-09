@@ -551,9 +551,29 @@ it('returns to the table step when the chosen table is taken before confirming',
         ->call('onComplete')
         ->assertNoRedirect()
         ->assertHasErrors('tableId')
-        ->assertSet('pickerStep', Booking::STEP_TABLE);
+        ->assertSet('pickerStep', Booking::STEP_TABLE)
+        ->assertDispatched('booking::alert', show: false);
 
     expect(Reservation::query()->where('email', 'john@email.com')->exists())->toBeFalse();
+});
+
+it('clears a table taken error once the customer picks again or skips', function(): void {
+    $table = enableTableSelection($this->location);
+
+    Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', now()->addDays(4)->toDateString())
+        ->call('onSelectTime', '12:00')
+        ->call('onSelectTable', 999999)
+        ->assertHasErrors('tableId')
+        ->call('onSelectTable', $table->getKey())
+        ->assertHasNoErrors('tableId')
+        ->call('onChangeTable')
+        ->call('onSelectTable', 999999)
+        ->assertHasErrors('tableId')
+        ->call('onSkipTable')
+        ->assertHasNoErrors('tableId')
+        ->assertSet('pickerStep', Booking::STEP_BOOKING);
 });
 
 it('lets the customer skip choosing a table', function(): void {
