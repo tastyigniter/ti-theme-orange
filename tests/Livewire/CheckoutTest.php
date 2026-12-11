@@ -745,3 +745,92 @@ class TestPaymentCapturesData extends BasePaymentGateway
         return false;
     }
 }
+
+it('shows the order comment but not the driver note on a pickup order', function(): void {
+    setupCheckout();
+    LocationFacade::updateOrderType(Location::COLLECTION);
+
+    Livewire::test(Checkout::class)
+        ->assertSet('fields', fn($fields): bool => array_key_exists('comment', $fields)
+            && !array_key_exists('delivery_comment', $fields))
+        ->assertSeeHtml('wire:model="fields.comment"')
+        ->assertDontSeeHtml('wire:model="fields.delivery_comment"');
+});
+
+it('shows the order comment and the driver note on a delivery order', function(): void {
+    setupCheckout();
+    LocationFacade::updateOrderType(Location::DELIVERY);
+
+    Livewire::test(Checkout::class)
+        ->assertSet('fields', fn($fields): bool => array_key_exists('comment', $fields)
+            && array_key_exists('delivery_comment', $fields))
+        ->assertSeeHtml('wire:model="fields.comment"')
+        ->assertSeeHtml('wire:model="fields.delivery_comment"');
+});
+
+it('onConfirm clears a driver note saved before the order was changed to pickup', function(): void {
+    Event::fake(['igniter.orange.validateCheckout']);
+    setupCheckout();
+    $orderManager = resolve(OrderManager::class);
+    $order = $orderManager->getOrder();
+    $order->order_type = Location::COLLECTION;
+    $order->delivery_comment = 'Ring the bell twice';
+    $order->save();
+    LocationFacade::updateOrderType(Location::COLLECTION);
+
+    Livewire::test(Checkout::class, ['agreeTermsSlug' => '', 'hideTelephoneField' => true])
+        ->set('fields.first_name', 'John')
+        ->set('fields.last_name', 'Doe')
+        ->set('fields.email', 'test@example.com')
+        ->set('fields.comment', 'Extra napkins')
+        ->set('fields.payment', 'cod')
+        ->dispatch('checkout::confirm')
+        ->assertHasNoErrors();
+
+    $order->refresh();
+    expect($order->comment)->toBe('Extra napkins')
+        ->and($order->delivery_comment)->toBeNull();
+});
+
+it('onConfirm does not save a driver note submitted for a pickup order', function(): void {
+    Event::fake(['igniter.orange.validateCheckout']);
+    setupCheckout();
+    $orderManager = resolve(OrderManager::class);
+    $order = $orderManager->getOrder();
+    $order->order_type = Location::COLLECTION;
+    $order->save();
+    LocationFacade::updateOrderType(Location::COLLECTION);
+
+    Livewire::test(Checkout::class, ['agreeTermsSlug' => '', 'hideTelephoneField' => true])
+        ->set('fields.first_name', 'John')
+        ->set('fields.last_name', 'Doe')
+        ->set('fields.email', 'test@example.com')
+        ->set('fields.delivery_comment', 'Leave it at the door')
+        ->set('fields.payment', 'cod')
+        ->dispatch('checkout::confirm')
+        ->assertHasNoErrors();
+
+    expect($order->refresh()->delivery_comment)->toBeNull();
+});
+
+it('onConfirm does not save a value submitted for a hidden field', function(): void {
+    Event::fake(['igniter.orange.validateCheckout']);
+    setupCheckout();
+    $orderManager = resolve(OrderManager::class);
+    $order = $orderManager->getOrder();
+    $order->order_type = Location::COLLECTION;
+    $order->comment = null;
+    $order->save();
+    LocationFacade::updateOrderType(Location::COLLECTION);
+
+    Livewire::test(Checkout::class, ['agreeTermsSlug' => '', 'hideTelephoneField' => true, 'hideCommentField' => true])
+        ->set('fields.first_name', 'John')
+        ->set('fields.last_name', 'Doe')
+        ->set('fields.email', 'test@example.com')
+        ->set('fields.comment', 'Injected comment')
+        ->set('fields.payment', 'cod')
+        ->dispatch('checkout::confirm')
+        ->assertHasNoErrors();
+
+    expect($order->refresh()->comment)->toBeNull();
+});

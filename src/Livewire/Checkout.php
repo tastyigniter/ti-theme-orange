@@ -107,6 +107,13 @@ final class Checkout extends Component
      */
     protected array $paymentOnlyFieldKeys = [];
 
+    /**
+     * Names of the fields defined in the checkout fields config, before any were removed.
+     *
+     * @var array<int, string>
+     */
+    protected array $configuredFieldNames = [];
+
     public static function componentMeta(): array
     {
         return [
@@ -399,6 +406,11 @@ final class Checkout extends Component
             $rules = array_except($rules, ['fields.termsAgreed']);
         }
 
+        // A field removed from the form (hidden by a setting, by the order type or by an
+        // extension) is not validated, so a value submitted for it is never saved.
+        $removedFieldNames = array_diff($this->configuredFieldNames, array_keys($this->checkoutForm->getFields()));
+        $rules = array_except($rules, array_map(fn(string $name): string => 'fields.'.$name, $removedFieldNames));
+
         $this->withValidator(function($validator) use ($order): void {
             $validator->after(function($validator) use ($order): void {
                 if ($order->isDeliveryType()) {
@@ -431,6 +443,11 @@ final class Checkout extends Component
             array_pull($data, 'fields', []),
             $data,
         );
+
+        // Only delivery orders have a driver note, so clear one kept from an earlier delivery attempt.
+        if (!$order->isDeliveryType()) {
+            $orderData['delivery_comment'] = null;
+        }
 
         // Payment fields are for the payment gateway only, never the order record.
         $this->paymentOnlyFieldKeys = array_keys(array_diff_key($paymentFields, $orderData));
@@ -506,7 +523,7 @@ final class Checkout extends Component
             unset($checkoutForm->fields['comment'], $this->fields['comment']);
         }
 
-        if ($this->hideDeliveryCommentField) {
+        if ($this->hideDeliveryCommentField || !$this->getOrder()->isDeliveryType()) {
             unset($checkoutForm->fields['delivery_comment'], $this->fields['delivery_comment']);
         }
     }
@@ -520,6 +537,7 @@ final class Checkout extends Component
         );
 
         $config['model'] = $this->getOrder();
+        $this->configuredFieldNames = array_keys($config['fields'] ?? []);
         $this->checkoutForm = resolve(CheckoutForm::class, ['config' => $config]);
 
         $this->checkoutForm->bindEvent('form.extendFieldsBefore', function(): void {
