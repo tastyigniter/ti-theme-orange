@@ -301,7 +301,7 @@ final class Booking extends Component
                         ));
                     }
 
-                    if (!$this->selectedDate()) {
+                    if (!$this->selectedDate() instanceof Carbon) {
                         $validator->errors()->add('date', __('validation.date_format', [
                             'attribute' => lang('igniter.reservation::default.label_date'), 'format' => 'Y-m-d',
                         ]));
@@ -407,7 +407,7 @@ final class Booking extends Component
         $reducedTimeslots = $timeslots->slice($startIndex, $numberOfSlots);
 
         $timeslotsBookedStatus = $checkAvailability
-            ? $this->manager->isTimeslotsFullyBookedOn($reducedTimeslots, $selectedDate, $this->guest, $this->tableHoldToken())
+            ? $this->manager->isTimeslotsFullyBookedOn($reducedTimeslots, $selectedDate, $this->guest)
             : [];
 
         return $reducedTimeslots->map(fn($dateTime, $index): stdClass => (object)[
@@ -530,8 +530,8 @@ final class Booking extends Component
         return [
             'dates' => $dates,
             'disabledDates' => $disabledDates,
-            'startDate' => $dates ? $dates[0]->copy() : $start,
-            'endDate' => $dates ? $dates[count($dates) - 1]->copy() : $end,
+            'startDate' => $dates !== [] ? $dates[0]->copy() : $start,
+            'endDate' => $dates !== [] ? $dates[count($dates) - 1]->copy() : $end,
         ];
     }
 
@@ -555,7 +555,7 @@ final class Booking extends Component
     protected function selectedDate(): ?Carbon
     {
         $date = is_string($this->date)
-            ? rescue(fn() => Carbon::createFromFormat('!Y-m-d', $this->date), null, false)
+            ? rescue(fn(): ?Carbon => Carbon::createFromFormat('!Y-m-d', $this->date), null, false)
             : null;
 
         return $date && $date->format('Y-m-d') === $this->date ? $date : null;
@@ -569,7 +569,7 @@ final class Booking extends Component
      */
     protected function bookingDateTimeErrors(): array
     {
-        if (!$date = $this->selectedDate()) {
+        if (!($date = $this->selectedDate()) instanceof Carbon) {
             return [];
         }
 
