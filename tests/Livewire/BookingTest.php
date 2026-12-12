@@ -499,6 +499,31 @@ it('holds the chosen table and books it', function(): void {
         ->and(ReservationTableHold::query()->count())->toBe(0);
 });
 
+it('ignores a table choice when table selection is off', function(): void {
+    Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', now()->addDays(4)->toDateString())
+        ->call('onSelectTime', '12:00')
+        ->call('onSelectTable', 1)
+        ->assertSet('tableId', null)
+        ->assertSet('pickerStep', Booking::STEP_BOOKING);
+
+    expect(ReservationTableHold::query()->count())->toBe(0);
+});
+
+it('ignores a table choice before a time is picked', function(): void {
+    $table = enableTableSelection($this->location);
+
+    Livewire::test(Booking::class)
+        ->set('guest', 4)
+        ->set('date', now()->addDays(4)->toDateString())
+        ->call('onSelectTable', $table->getKey())
+        ->assertHasNoErrors('tableId')
+        ->assertSet('tableId', null);
+
+    expect(ReservationTableHold::query()->count())->toBe(0);
+});
+
 it('shows an error when the chosen table is held by someone else', function(): void {
     $table = enableTableSelection($this->location);
     $date = now()->addDays(4)->toDateString();
