@@ -15,6 +15,14 @@
                 <span class="input-group-text">@</span>
             </div>
             <x-igniter-orange::forms.error field="form.email" class="text-danger"/>
+            @if ($showResendVerification)
+                <button
+                    type="button"
+                    class="btn btn-link px-0"
+                    wire:click="onResendVerification"
+                    wire:loading.attr="disabled"
+                >@lang('igniter.user::default.login.button_resend_verification')</button>
+            @endif
         </div>
 
         <div class="form-group">

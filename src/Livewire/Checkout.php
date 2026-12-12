@@ -25,6 +25,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -50,30 +51,39 @@ final class Checkout extends Component
     protected const array DELIVERY_ADDRESS_KEYS = ['address_1', 'address_2', 'city', 'state', 'postcode', 'country_id'];
 
     /** Whether to use a two-page checkout */
+    #[Locked]
     public bool $isTwoPageCheckout = false;
 
     /** Whether to display the telephone form field */
+    #[Locked]
     public bool $hideTelephoneField = false;
 
     /** Whether to display the comment form field */
+    #[Locked]
     public bool $hideCommentField = false;
 
     /** Whether to display the delivery comment form field */
+    #[Locked]
     public bool $hideDeliveryCommentField = false;
 
     /** Whether the telephone field should be required */
+    #[Locked]
     public bool $telephoneIsRequired = true;
 
     /** The permalink slug for the agree checkout terms page */
+    #[Locked]
     public string $agreeTermsSlug = 'terms-and-conditions';
 
     /** The checkout page */
+    #[Locked]
     public string $menusPage = 'local.menus';
 
     /** The checkout page */
+    #[Locked]
     public string $checkoutPage = 'checkout.checkout';
 
     /** Page to redirect to when checkout is successful */
+    #[Locked]
     public string $successPage = 'checkout.success';
 
     #[Url(as: 'step')]
@@ -88,6 +98,21 @@ final class Checkout extends Component
     protected OrderManager $orderManager;
 
     protected ?Order $order = null;
+
+    /**
+     * Keys that only came from the submitted payment fields. They reach the payment
+     * gateway but are never written to the order.
+     *
+     * @var array<int, string>
+     */
+    protected array $paymentOnlyFieldKeys = [];
+
+    /**
+     * Names of the fields defined in the checkout fields config, before any were removed.
+     *
+     * @var array<int, string>
+     */
+    protected array $configuredFieldNames = [];
 
     public static function componentMeta(): array
     {
@@ -233,7 +258,7 @@ final class Checkout extends Component
 
         $data = $this->validateCheckout($order);
 
-        $this->orderManager->saveOrder($order, $data);
+        $this->orderManager->saveOrder($order, $this->orderAttributes($data));
 
         $this->dispatch('checkout::validated');
 
@@ -263,7 +288,7 @@ final class Checkout extends Component
         try {
             $lockKey = 'checkout::confirm-'.$order->order_date.$order->order_time.'-'.$order->order_type;
             resolve(EnsureUniqueProcess::class)->attemptWithLock($lockKey, function() use ($data, $order): void {
-                $this->orderManager->saveOrder($order, $data);
+                $this->orderManager->saveOrder($order, $this->orderAttributes($data));
             });
 
             if ($this->isInitialCheckoutStep()) {
@@ -381,6 +406,11 @@ final class Checkout extends Component
             $rules = array_except($rules, ['fields.termsAgreed']);
         }
 
+        // A field removed from the form (hidden by a setting, by the order type or by an
+        // extension) is not validated, so a value submitted for it is never saved.
+        $removedFieldNames = array_diff($this->configuredFieldNames, array_keys($this->checkoutForm->getFields()));
+        $rules = array_except($rules, array_map(fn(string $name): string => 'fields.'.$name, $removedFieldNames));
+
         $this->withValidator(function($validator) use ($order): void {
             $validator->after(function($validator) use ($order): void {
                 if ($order->isDeliveryType()) {
@@ -407,18 +437,33 @@ final class Checkout extends Component
         });
 
         $data = $this->validate($rules, $messages, $attributes);
-        $data = array_merge(
+        $paymentFields = (array)array_pull($data, 'fields.payment_fields', []);
+        $orderData = array_merge(
             $this->checkoutFieldData(),
-            array_pull($data, 'fields.payment_fields', []),
             array_pull($data, 'fields', []),
             $data,
         );
+
+        // Only delivery orders have a driver note, so clear one kept from an earlier delivery attempt.
+        if (!$order->isDeliveryType()) {
+            $orderData['delivery_comment'] = null;
+        }
+
+        // Payment fields are for the payment gateway only, never the order record.
+        $this->paymentOnlyFieldKeys = array_keys(array_diff_key($paymentFields, $orderData));
+
+        $data = array_merge($paymentFields, $orderData);
 
         $this->orderManager->applyCurrentPaymentFee($this->fields['payment']);
 
         Event::dispatch('igniter.orange.validateCheckout', [$data, $order]);
 
         return $data;
+    }
+
+    protected function orderAttributes(array $data): array
+    {
+        return array_except($data, $this->paymentOnlyFieldKeys);
     }
 
     protected function checkoutFieldData(): array
@@ -478,7 +523,7 @@ final class Checkout extends Component
             unset($checkoutForm->fields['comment'], $this->fields['comment']);
         }
 
-        if ($this->hideDeliveryCommentField) {
+        if ($this->hideDeliveryCommentField || !$this->getOrder()->isDeliveryType()) {
             unset($checkoutForm->fields['delivery_comment'], $this->fields['delivery_comment']);
         }
     }
@@ -492,6 +537,7 @@ final class Checkout extends Component
         );
 
         $config['model'] = $this->getOrder();
+        $this->configuredFieldNames = array_keys($config['fields'] ?? []);
         $this->checkoutForm = resolve(CheckoutForm::class, ['config' => $config]);
 
         $this->checkoutForm->bindEvent('form.extendFieldsBefore', function(): void {

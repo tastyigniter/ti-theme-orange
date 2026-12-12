@@ -5,8 +5,11 @@ declare(strict_types=1);
 use Igniter\Cart\Facades\Cart;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Orange\Livewire\AccountSettings;
+use Igniter\System\Mail\AnonymousTemplateMailable;
 use Igniter\User\Facades\Auth;
 use Igniter\User\Models\Customer;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
 beforeEach(function(): void {
@@ -38,7 +41,8 @@ it('defines properties correctly', function(): void {
 
     expect($properties['loginPage']['label'])->toBe('Login page')
         ->and($properties['loginPage']['type'])->toBe('select')
-        ->and($properties['loginPage']['options'])->toBe([AccountSettings::class, 'getThemePageOptions']);
+        ->and($properties['loginPage']['options'])->toBe([AccountSettings::class, 'getThemePageOptions'])
+        ->and($properties['activationPage']['options'])->toBe([AccountSettings::class, 'getThemePageOptions']);
 });
 
 it('mounts correctly', function(): void {
@@ -79,6 +83,8 @@ it('updates account settings correctly', function(): void {
 });
 
 it('logs out if email is changed', function(): void {
+    Mail::fake();
+
     Livewire::actingAs($this->customer, 'igniter-customer')
         ->test(AccountSettings::class)
         ->set('form.email', 'new@email.com')
@@ -89,4 +95,94 @@ it('logs out if email is changed', function(): void {
 
     $this->customer->refresh();
     expect($this->customer->email)->toBe('new@email.com');
+});
+
+it('requires the new email address to be verified after it is changed', function(): void {
+    Mail::fake();
+    expect($this->customer->hasVerifiedEmail())->toBeTrue();
+
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.email', 'new@email.com')
+        ->call('onUpdate')
+        ->assertRedirect(page_url('account.login'));
+
+    $customer = $this->customer->fresh();
+    expect($customer->hasVerifiedEmail())->toBeFalse()
+        ->and($customer->activation_code)->not->toBeNull()
+        ->and(flash()->messages()->pluck('message')->all())->toContain(lang('igniter.user::default.settings.alert_email_changed_verify'));
+    Mail::assertQueued(AnonymousTemplateMailable::class, fn($mail): bool => $mail->getTemplateCode() === 'igniter.user::mail.activation'
+        && str_starts_with($mail->viewData['account_activation_link'], page_url('account.register').'?code=')
+        && hash('sha256', str($mail->viewData['account_activation_link'])->after('?code=')->toString()) === $customer->activation_code
+        && $mail->to[0]['address'] === 'new@email.com');
+});
+
+it('keeps the email address verified when other settings change', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.first_name', 'Changed')
+        ->call('onUpdate');
+
+    expect($this->customer->fresh()->hasVerifiedEmail())->toBeTrue()
+        ->and(Auth::check())->toBeTrue();
+});
+
+it('keeps the current password when updating other settings', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.first_name', 'New')
+        ->call('onUpdate')
+        ->assertHasNoErrors();
+
+    $this->customer->refresh();
+    expect($this->customer->first_name)->toBe('New')
+        ->and(Hash::check('password', $this->customer->password))->toBeTrue()
+        ->and(Hash::check('', $this->customer->password))->toBeFalse();
+});
+
+it('requires the current password to set a new password', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.password', 'new-password')
+        ->set('form.password_confirmation', 'new-password')
+        ->call('onUpdate')
+        ->assertHasErrors(['form.old_password' => 'required_with']);
+
+    expect(Hash::check('password', $this->customer->refresh()->password))->toBeTrue();
+});
+
+it('rejects an incorrect current password', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.old_password', 'wrong-password')
+        ->set('form.password', 'new-password')
+        ->set('form.password_confirmation', 'new-password')
+        ->call('onUpdate')
+        ->assertHasErrors(['form.old_password' => 'current_password']);
+
+    expect(Hash::check('password', $this->customer->refresh()->password))->toBeTrue();
+});
+
+it('requires a new password when the current password is given', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.old_password', 'password')
+        ->call('onUpdate')
+        ->assertHasErrors(['form.password' => 'required_with']);
+
+    expect(Hash::check('password', $this->customer->refresh()->password))->toBeTrue();
+});
+
+it('changes the password and logs out with the correct current password', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.old_password', 'password')
+        ->set('form.password', 'new-password')
+        ->set('form.password_confirmation', 'new-password')
+        ->call('onUpdate')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    expect(Auth::check())->toBeFalse()
+        ->and(Hash::check('new-password', $this->customer->refresh()->password))->toBeTrue();
 });

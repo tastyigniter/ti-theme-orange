@@ -13,6 +13,7 @@ use Igniter\System\Models\Country;
 use Igniter\User\Facades\Auth;
 use Igniter\User\Models\Address;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -23,14 +24,17 @@ final class AddressBook extends Component
 
     public ?int $addressId = null;
 
+    #[Locked]
     public ?int $defaultAddressId = null;
 
     public bool $showModal = false;
 
     public AddressBookForm $form;
 
+    #[Locked]
     public int $itemsPerPage = 20;
 
+    #[Locked]
     public string $sortOrder = 'created_at desc';
 
     public static function componentMeta(): array

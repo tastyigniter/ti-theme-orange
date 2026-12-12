@@ -71,8 +71,7 @@ it('handles mailchimp subscription exception', function(): void {
     $mailchimp->shouldReceive('post')->andThrow(new Exception('Mailchimp error'));
     app()->instance(MailChimp::class, $mailchimp);
 
-    Livewire::test(NewsletterSubscribeForm::class)
-        ->set('listId', 'list-id')
+    Livewire::test(NewsletterSubscribeForm::class, ['listId' => 'list-id'])
         ->set('email', 'test@example.com')
         ->call('onSubscribe')
         ->assertHasErrors(['email']);

@@ -11,6 +11,7 @@ use Igniter\Orange\Livewire\Forms\SettingsForm;
 use Igniter\User\Actions\LogoutCustomer;
 use Igniter\User\Facades\Auth;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class AccountSettings extends Component
@@ -19,7 +20,11 @@ final class AccountSettings extends Component
 
     public SettingsForm $form;
 
+    #[Locked]
     public string $loginPage = 'account.login';
+
+    #[Locked]
+    public string $activationPage = 'account.register';
 
     public static function componentMeta(): array
     {
@@ -37,6 +42,12 @@ final class AccountSettings extends Component
                 'label' => 'Login page',
                 'type' => 'select',
                 'options' => [self::class, 'getThemePageOptions'],
+            ],
+            'activationPage' => [
+                'label' => 'Page with the registration component that verifies the email address link.',
+                'type' => 'select',
+                'options' => [self::class, 'getThemePageOptions'],
+                'validationRule' => 'required|regex:/^[a-z0-9\-_\.]+$/i',
             ],
         ];
     }
@@ -71,13 +82,30 @@ final class AccountSettings extends Component
 
         $this->form->validate();
 
-        $customer->fill($this->form->except(['old_password', 'password_confirmation']));
+        $customer->fill($this->form->except(['old_password', 'password', 'password_confirmation']));
+
+        $passwordChanged = $this->form->password !== '';
+        if ($passwordChanged) {
+            $customer->password = $this->form->password;
+        }
+
         $customer->save();
 
-        if ($this->form->old_password || $customer->email !== $oldEmail) {
+        $emailChanged = $customer->email !== $oldEmail;
+        if ($emailChanged) {
+            // The new email address must be verified before the customer can sign in again.
+            $customer->markEmailAsUnverified();
+            $customer->sendEmailVerification(fn(string $code): string => page_url($this->activationPage).'?code='.$code);
+        }
+
+        if ($passwordChanged || $emailChanged) {
             Cart::keepSession(function(): void {
                 resolve(LogoutCustomer::class)->handle();
             });
+
+            if ($emailChanged) {
+                flash()->overlay(lang('igniter.user::default.settings.alert_email_changed_verify'));
+            }
 
             return redirect()->to(page_url($this->loginPage));
         }

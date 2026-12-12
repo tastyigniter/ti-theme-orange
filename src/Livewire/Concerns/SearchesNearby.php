@@ -18,6 +18,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Session;
 use Livewire\Livewire;
@@ -34,10 +35,13 @@ trait SearchesNearby
 
     public ?string $searchQuery = null;
 
+    #[Locked]
     public ?array $searchPoint = null;
 
+    #[Locked]
     public string $menusPage = 'local.menus';
 
+    #[Locked]
     public ?string $deliveryAddress = null;
 
     #[Session]
@@ -45,14 +49,19 @@ trait SearchesNearby
 
     protected string $searchField = 'searchQuery';
 
+    #[Locked]
     public array $placesSuggestions = [];
 
+    #[Locked]
     public string $mapKey = '';
 
+    #[Locked]
     public bool $searchAutocompleteEnabled = true;
 
+    #[Locked]
     public bool $isSearching = false;
 
+    #[Locked]
     public string $geocoder;
 
     public function definePropertiesSearchNearby(): array

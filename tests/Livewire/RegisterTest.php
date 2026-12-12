@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Igniter\Orange\Tests\Livewire;
 
+use Igniter\Cart\Models\Order;
+use Igniter\Flame\Exception\ApplicationException;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Livewire\Register;
+use Igniter\Reservation\Models\Reservation;
 use Igniter\System\Mail\AnonymousTemplateMailable;
+use Igniter\User\Facades\Auth;
+use Igniter\User\Models\Address;
 use Igniter\User\Models\Customer;
 use Igniter\User\Models\CustomerGroup;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
-use ReflectionMethod;
 
 it('initialize component correctly', function(): void {
     $component = new Register;
@@ -63,14 +68,37 @@ it('activates previously registered account on mount', function(): void {
         'is_activated' => 0,
         'activated_at' => null,
         'status' => false,
+        'email_verified_at' => null,
     ]);
 
-    Livewire::test(Register::class, ['activationCode' => $customer->getActivationCode()]);
+    Livewire::test(Register::class, ['activationCode' => $customer->generateEmailVerificationCode()]);
 
     Mail::assertQueued(AnonymousTemplateMailable::class, fn($mail): bool => in_array($mail->getTemplateCode(), [
         'igniter.user::mail.registration',
         'igniter.user::mail.registration_alert',
     ]));
+    expect($customer->fresh()->hasVerifiedEmail())->toBeTrue()
+        ->and(Auth::customer())->toBeNull()
+        ->and(flash()->messages()->first()->message)->toBe(lang('igniter.user::default.login.alert_account_pending_approval'));
+});
+
+it('verifies the email address, claims guest orders and logs in an approved customer', function(): void {
+    Mail::fake();
+
+    $order = Order::factory()->create(['customer_id' => null, 'email' => 'owner@example.com']);
+    $customer = Customer::factory()->create([
+        'email' => 'owner@example.com',
+        'is_activated' => 1,
+        'status' => true,
+        'email_verified_at' => null,
+    ]);
+
+    Livewire::test(Register::class, ['activationCode' => $customer->generateEmailVerificationCode()])
+        ->assertRedirect(page_url('account.account'));
+
+    expect($customer->fresh()->hasVerifiedEmail())->toBeTrue()
+        ->and(Auth::customer()?->getKey())->toBe($customer->getKey())
+        ->and($order->fresh()->customer_id)->toBe($customer->getKey());
 });
 
 it('registers customer', function(): void {
@@ -85,10 +113,50 @@ it('registers customer', function(): void {
         ->set('form.telephone', '123456789')
         ->set('form.terms', true)
         ->call('onRegister')
+        ->assertRedirect(page_url('account.login'));
+
+    Mail::assertQueued(AnonymousTemplateMailable::class, fn($mail): bool => $mail->getTemplateCode() === 'igniter.user::mail.activation');
+    Mail::assertNotQueued(AnonymousTemplateMailable::class, fn($mail): bool => $mail->getTemplateCode() === 'igniter.user::mail.registration');
+
+    $customer = Customer::whereEmail('test@example.com')->firstOrFail();
+    expect($customer->hasVerifiedEmail())->toBeFalse()
+        ->and($customer->activation_code)->not->toBeNull()
+        ->and(Auth::customer())->toBeNull();
+});
+
+it('does not claim guest orders or log in when registering with their email address', function(bool $requiresApproval): void {
+    Mail::fake();
+
+    $customerGroup = CustomerGroup::factory()->create(['approval' => $requiresApproval]);
+    $customerGroup->makeDefault();
+    CustomerGroup::clearDefaultModel();
+
+    $address = Address::factory()->create(['customer_id' => null]);
+    $order = Order::factory()->create([
+        'customer_id' => null,
+        'email' => 'victim@example.com',
+        'address_id' => $address->getKey(),
+    ]);
+    $reservation = Reservation::factory()->create(['customer_id' => null, 'email' => 'victim@example.com']);
+
+    Livewire::test(Register::class)
+        ->set('form.first_name', 'Eve')
+        ->set('form.last_name', 'Attacker')
+        ->set('form.email', 'victim@example.com')
+        ->set('form.password', 'password')
+        ->set('form.password_confirmation', 'password')
+        ->set('form.telephone', '123456789')
+        ->call('onRegister')
         ->assertRedirect();
 
-    Mail::assertQueued(AnonymousTemplateMailable::class, fn($mail): bool => $mail->getTemplateCode() === 'igniter.user::mail.registration');
-});
+    expect(Auth::customer())->toBeNull()
+        ->and($order->fresh()->customer_id)->toBeNull()
+        ->and($reservation->fresh()->customer_id)->toBeNull()
+        ->and($address->fresh()->customer_id)->toBeNull();
+})->with([
+    'group without approval' => [false],
+    'group with approval' => [true],
+]);
 
 it('registers customer and sends email verification', function(): void {
     Mail::fake();
@@ -111,22 +179,95 @@ it('registers customer and sends email verification', function(): void {
     Mail::assertQueued(AnonymousTemplateMailable::class, fn($mail): bool => $mail->getTemplateCode() === 'igniter.user::mail.activation');
 });
 
-it('only follows sign-up redirects to this site', function(mixed $redirect, string $expected): void {
-    $method = new ReflectionMethod(Register::class, 'safeRedirectUrl');
+it('follows a sign-up redirect only when it stays on this site', function(string $redirect, ?string $expected): void {
+    Mail::fake();
 
-    expect($method->invoke(new Register, $redirect, '/fallback'))->toBe($expected);
+    Livewire::withQueryParams(['redirect' => $redirect])
+        ->test(Register::class)
+        ->set('form.first_name', 'John')
+        ->set('form.last_name', 'Doe')
+        ->set('form.email', 'test@example.com')
+        ->set('form.password', 'password')
+        ->set('form.password_confirmation', 'password')
+        ->set('form.telephone', '123456789')
+        ->set('form.terms', true)
+        ->call('onRegister')
+        ->assertRedirect($expected ?? page_url('account.login'));
 })->with([
+    'page name' => fn(): array => ['account.orders', page_url('account.orders')],
     'relative path' => ['/account/orders', '/account/orders'],
-    'other host' => ['https://evil.test/login', '/fallback'],
-    'protocol relative' => ['//evil.test', '/fallback'],
-    'backslash trick' => ['/\\evil.test', '/fallback'],
-    'javascript scheme' => ['javascript:alert(1)', '/fallback'],
-    'missing' => [null, '/fallback'],
-    'array input' => [['/x'], '/fallback'],
+    'absolute url on this site' => fn(): array => [url('/menus'), url('/menus')],
+    'other host' => ['https://evil.test/login', null],
+    'protocol relative' => ['//evil.test', null],
+    'backslash trick' => ['/\\evil.test', null],
+    'empty' => ['', null],
 ]);
 
-it('follows a sign-up redirect to an absolute url on this site', function(): void {
-    $method = new ReflectionMethod(Register::class, 'safeRedirectUrl');
+it('does not let the browser change its registration settings', function(string $property, mixed $value): void {
+    setting()->set('allow_registration', false);
 
-    expect($method->invoke(new Register, url('/menus'), '/fallback'))->toBe(url('/menus'));
+    Livewire::test(Register::class)->set($property, $value);
+})->with([
+    'registration allowed' => ['registrationAllowed', true],
+    'terms required' => ['requireRegistrationTerms', false],
+    'terms page' => ['agreeTermsSlug', ''],
+    'activation page' => ['activationPage', 'https://evil.test/activate'],
+    'login page' => ['loginPage', 'https://evil.test/login'],
+    'redirect page' => ['redirectPage', 'https://evil.test'],
+])->throws(CannotUpdateLockedPropertyException::class);
+
+it('refuses to register when registration was turned off after the form loaded', function(): void {
+    Mail::fake();
+    setting()->set('allow_registration', true);
+
+    $component = Livewire::test(Register::class)
+        ->assertSet('registrationAllowed', true)
+        ->set('form.first_name', 'John')
+        ->set('form.last_name', 'Doe')
+        ->set('form.email', 'test@example.com')
+        ->set('form.password', 'password')
+        ->set('form.password_confirmation', 'password')
+        ->set('form.telephone', '123456789');
+
+    setting()->set('allow_registration', false);
+
+    expect(fn() => $component->call('onRegister'))->toThrow(ApplicationException::class)
+        ->and(Customer::whereEmail('test@example.com')->exists())->toBeFalse()
+        ->and(Auth::customer())->toBeNull();
+});
+
+it('requires the terms to be accepted when a terms page is set', function(): void {
+    Mail::fake();
+
+    Livewire::test(Register::class, ['agreeTermsSlug' => 'terms-and-conditions'])
+        ->assertSet('requireRegistrationTerms', true)
+        ->set('form.first_name', 'John')
+        ->set('form.last_name', 'Doe')
+        ->set('form.email', 'test@example.com')
+        ->set('form.password', 'password')
+        ->set('form.password_confirmation', 'password')
+        ->set('form.telephone', '123456789')
+        ->call('onRegister')
+        ->assertHasErrors('form.terms')
+        ->set('form.terms', true)
+        ->call('onRegister')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    expect(Customer::whereEmail('test@example.com')->exists())->toBeTrue();
+});
+
+it('does not require the terms when no terms page is set', function(): void {
+    Mail::fake();
+
+    Livewire::test(Register::class)
+        ->set('form.first_name', 'John')
+        ->set('form.last_name', 'Doe')
+        ->set('form.email', 'test@example.com')
+        ->set('form.password', 'password')
+        ->set('form.password_confirmation', 'password')
+        ->set('form.telephone', '123456789')
+        ->call('onRegister')
+        ->assertHasNoErrors()
+        ->assertRedirect();
 });

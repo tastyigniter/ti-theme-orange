@@ -13,6 +13,7 @@ use Igniter\Orange\Contracts\ModalComponent;
 use Igniter\Orange\Data\MenuItemData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 
 final class CartItemModal extends ModalComponent
 {
@@ -28,25 +29,33 @@ final class CartItemModal extends ModalComponent
 
     public ?array $menuOptions = [];
 
+    #[Locked]
     public float $price = 0;
 
+    #[Locked]
     public float $total = 0;
 
+    #[Locked]
     public ?int $minQuantity = null;
 
     /** Show cart menu item image in the popup */
+    #[Locked]
     public bool $showThumb = true;
 
     /** Cart item image width */
+    #[Locked]
     public int $thumbWidth = 720;
 
     /** Cart item image height */
+    #[Locked]
     public int $thumbHeight = 300;
 
     /** Whether to hide zero prices on options */
+    #[Locked]
     public bool $hideZeroOptionPrices = false;
 
     /** Limit number of item option values */
+    #[Locked]
     public ?int $limitOptionsValues = 6;
 
     /**
@@ -171,8 +180,16 @@ final class CartItemModal extends ModalComponent
     {
         $errors = [];
         $selectedOptions = collect($this->menuOptions);
+        $menuOptions = $this->getMenuItemData()->getOptions();
 
-        foreach ($this->getMenuItemData()->getOptions() as $menuOption) {
+        // Groups hidden by their "Conditional On" values are not shown, so they are not validated.
+        $hiddenMenuOptionIds = $this->cartManager->getHiddenMenuOptionIds($menuOptions, $this->menuOptions ?? []);
+
+        foreach ($menuOptions as $menuOption) {
+            if (in_array($menuOption->getKey(), $hiddenMenuOptionIds)) {
+                continue;
+            }
+
             $selectedOption = $selectedOptions->get($menuOption->getKey());
             $selectedValues = array_filter((array)array_get($selectedOption, 'option_values', []));
 

@@ -9,6 +9,7 @@ use Igniter\Frontend\Models\Subscriber;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -17,11 +18,13 @@ final class NewsletterSubscribeForm extends Component
     use ConfigurableComponent;
 
     /** MailChimp List/Audience ID - Overrides the admin settings value */
+    #[Locked]
     public ?string $listId = null;
 
     #[Validate('required|email:filter|max:96', as: 'igniter.orange::default.newsletter.label_email')]
     public ?string $email = null;
 
+    #[Locked]
     public ?string $message = null;
 
     public static function componentMeta(): array

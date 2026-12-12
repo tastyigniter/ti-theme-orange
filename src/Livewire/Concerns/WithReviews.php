@@ -7,14 +7,17 @@ namespace Igniter\Orange\Livewire\Concerns;
 use Igniter\Local\Facades\Location;
 use Igniter\Local\Models\Review as ReviewModel;
 use Igniter\System\Facades\Assets;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 trait WithReviews
 {
     use WithPagination;
 
+    #[Locked]
     public int $itemPerPage = 20;
 
+    #[Locked]
     public string $sortOrder = 'created_at desc';
 
     public function mountListReviews(): void

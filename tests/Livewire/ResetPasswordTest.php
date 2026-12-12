@@ -12,6 +12,7 @@ use Igniter\User\Models\Customer;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Sleep;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 it('initialize component correctly', function(): void {
@@ -76,6 +77,30 @@ it('handles forgot password', function(): void {
     Sleep::assertSleptTimes(1);
 });
 
+it('mails the reset code that the reset link uses', function(): void {
+    Sleep::fake();
+    Mail::fake();
+
+    $customer = Customer::factory()->create([
+        'email' => 'test@example.com',
+    ]);
+
+    Livewire::test(ResetPassword::class)
+        ->set('email', $customer->email)
+        ->call('onForgotPassword');
+
+    $viewData = [];
+    Mail::assertQueued(AnonymousTemplateMailable::class, function($mailable) use (&$viewData): bool {
+        $viewData = $mailable->viewData;
+
+        return $mailable->getTemplateCode() === 'igniter.user::mail.password_reset_request';
+    });
+
+    expect($viewData['reset_code'] ?? null)->toBeString()->not->toBeEmpty()
+        ->and($viewData['reset_link'])->toContain($viewData['reset_code'])
+        ->and(Customer::whereResetCode($viewData['reset_code'])->first()?->getKey())->toBe($customer->getKey());
+});
+
 it('returns the same success when forgot password email is unknown', function(): void {
     Sleep::fake();
     Mail::fake();
@@ -124,3 +149,7 @@ it('throws exception when handles reset password fails', function(): void {
         ->call('onResetPassword')
         ->assertHasErrors(['password']);
 });
+
+it('does not let the browser change the pages used in the reset emails', function(string $property): void {
+    Livewire::test(ResetPassword::class)->set($property, 'https://evil.test/reset');
+})->with(['resetPage', 'loginPage'])->throws(CannotUpdateLockedPropertyException::class);

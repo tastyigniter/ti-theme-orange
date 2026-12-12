@@ -12,6 +12,7 @@ use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Orange\Actions\ListMenuItems;
 use Igniter\System\Facades\Assets;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -21,32 +22,46 @@ final class MenuItemList extends Component
     use ConfigurableComponent;
     use WithPagination;
 
+    #[Locked]
     public bool $isGrouped = true;
 
+    #[Locked]
     public int $collapseCategoriesAfter = 5;
 
+    #[Locked]
     public int $itemsPerPage = 200;
 
+    #[Locked]
     public string $sortOrder = 'menu_priority asc';
 
+    #[Locked]
     public bool $showThumb = false;
 
+    #[Locked]
     public int $menuThumbWidth = 95;
 
+    #[Locked]
     public int $menuThumbHeight = 80;
 
+    #[Locked]
     public int $categoryThumbWidth = 1240;
 
+    #[Locked]
     public int $categoryThumbHeight = 256;
 
+    #[Locked]
     public int $ingredientThumbWidth = 28;
 
+    #[Locked]
     public int $ingredientThumbHeight = 28;
 
+    #[Locked]
     public string $selectedCategorySlug = '';
 
+    #[Locked]
     public bool $hideMenuSearch = false;
 
+    #[Locked]
     public bool $hideUnavailableItems = false;
 
     #[Url(as: 'q')]

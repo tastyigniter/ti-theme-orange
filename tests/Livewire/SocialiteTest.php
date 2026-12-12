@@ -57,6 +57,23 @@ it('mounts and loads links', function(): void {
         ->assertSet('links', fn($links): bool => is_array($links));
 });
 
+it('renders provider links with the success and error pages only once', function(): void {
+    $providerManager = mock(ProviderManager::class);
+    $providerManager->shouldReceive('listProviderLinks')->andReturn(collect([
+        'google' => 'https://example.test/igniter/socialite/google/auth',
+    ]));
+    $providerManager->shouldReceive('listProviders')->andReturn([
+        'GoogleProvider' => ['code' => 'google', 'label' => 'Google'],
+    ]);
+    app()->instance(ProviderManager::class, $providerManager);
+
+    $href = 'https://example.test/igniter/socialite/google/auth?success='.page_url('account.account').'&error='.page_url('account.login');
+
+    Livewire::test(Socialite::class)
+        ->assertSeeHtml('href="'.e($href).'"')
+        ->assertDontSeeHtml('?success=account.account');
+});
+
 it('confirms email', function(): void {
     $providerManager = mock(ProviderManager::class);
     $providerManager->shouldReceive('getProviderData')->andReturn((object)['user' => (object)['email' => 'test@example.com']]);
@@ -72,9 +89,8 @@ it('confirms email', function(): void {
     ]);
     app()->instance(ProviderManager::class, $providerManager);
 
-    Livewire::test(Socialite::class)
+    Livewire::test(Socialite::class, ['confirm' => true])
         ->set('email', 'test@example.com')
-        ->set('confirm', true)
         ->call('onConfirmEmail')
         ->assertOk();
 });

@@ -8,6 +8,7 @@ use Igniter\Frontend\Actions\SendContactMail;
 use Igniter\Local\Models\Location;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -30,12 +31,14 @@ final class Contact extends Component
     #[Validate('max:1500', as: 'igniter.orange::default.contact.label_comment')]
     public ?string $comment = null;
 
+    #[Locked]
     public array $subjects = [
         'igniter.orange::default.contact.text_general_enquiry',
         'igniter.orange::default.contact.text_comment',
         'igniter.orange::default.contact.text_technical_issues',
     ];
 
+    #[Locked]
     public ?string $message = null;
 
     public static function componentMeta(): array

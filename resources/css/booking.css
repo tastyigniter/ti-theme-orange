@@ -78,3 +78,103 @@ span.flatpickr-weekday,
     width: 20px;
     height: 20px;
 }
+
+.table-picker-map {
+    display: block;
+    width: 100%;
+    max-height: 480px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-tertiary-bg);
+}
+
+.table-picker-map text {
+    font-size: 14px;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+    fill: var(--bs-body-color);
+}
+
+.table-picker-item rect,
+.table-picker-item ellipse {
+    fill: var(--bs-secondary-bg);
+    stroke: var(--bs-secondary-color);
+    stroke-dasharray: 6 4;
+}
+
+.table-picker-item text {
+    font-style: italic;
+    fill: var(--bs-secondary-color);
+}
+
+.table-picker-table rect,
+.table-picker-table circle,
+.table-picker-legend .legend-swatch {
+    stroke-width: 2;
+    transition: opacity .15s ease-in-out;
+}
+
+.table-picker-table.is-available rect,
+.table-picker-table.is-available circle,
+.legend-swatch.is-available {
+    fill: rgba(var(--bs-success-rgb), .15);
+    stroke: var(--bs-success);
+    background-color: rgba(var(--bs-success-rgb), .15);
+    border-color: var(--bs-success);
+}
+
+.table-picker-table.is-available {
+    cursor: pointer;
+}
+
+.table-picker-table.is-available:hover rect,
+.table-picker-table.is-available:hover circle {
+    fill: rgba(var(--bs-success-rgb), .35);
+}
+
+.table-picker-table.is-unavailable rect,
+.table-picker-table.is-unavailable circle,
+.legend-swatch.is-unavailable {
+    fill: var(--bs-secondary-bg);
+    stroke: var(--bs-border-color);
+    background-color: var(--bs-secondary-bg);
+    border-color: var(--bs-border-color);
+}
+
+.table-picker-table.is-unavailable text {
+    fill: var(--bs-secondary-color);
+}
+
+.table-picker-table.is-selected rect,
+.table-picker-table.is-selected circle,
+.legend-swatch.is-selected {
+    fill: rgba(var(--bs-primary-rgb), .2);
+    stroke: var(--bs-primary);
+    stroke-width: 4;
+    background-color: rgba(var(--bs-primary-rgb), .2);
+    border-color: var(--bs-primary);
+}
+
+.table-picker-table:focus {
+    outline: none;
+}
+
+.table-picker-table:focus-visible rect,
+.table-picker-table:focus-visible circle {
+    stroke: var(--bs-focus-ring-color, var(--bs-primary));
+    stroke-width: 5;
+}
+
+.table-picker-table.is-dimmed {
+    opacity: .3;
+}
+
+.table-picker-legend .legend-swatch {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    border: 2px solid;
+    border-radius: 2px;
+    vertical-align: -.125em;
+}

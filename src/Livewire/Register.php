@@ -10,6 +10,7 @@ use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Livewire\Forms\RegisterForm;
 use Igniter\User\Actions\RegisterCustomer;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -23,17 +24,29 @@ final class Register extends Component
     #[Url(as: 'code')]
     public string $activationCode = '';
 
+    #[Locked]
     public string $activationPage = 'account.register';
 
+    #[Locked]
     public ?string $agreeTermsSlug = null;
 
+    #[Locked]
     public bool $requireRegistrationTerms = false;
 
+    #[Locked]
     public bool $registrationAllowed = true;
 
+    #[Locked]
     public string $redirectPage = 'account.account';
 
+    #[Locked]
     public string $loginPage = 'account.login';
+
+    /**
+     * Page name or same-site URL to go to after signing up, from the ?redirect= query parameter.
+     */
+    #[Url]
+    public string $redirect = '';
 
     public static function componentMeta(): array
     {
@@ -82,8 +95,8 @@ final class Register extends Component
 
     public function mount(): void
     {
-        $this->registrationAllowed = (bool)setting('allow_registration', true);
-        $this->requireRegistrationTerms = $this->agreeTermsSlug !== null && $this->agreeTermsSlug !== '';
+        $this->registrationAllowed = $this->registrationIsAllowed();
+        $this->requireRegistrationTerms = $this->registrationTermsAreRequired();
 
         if ($this->activationCode !== '') {
             $this->onActivate();
@@ -92,7 +105,7 @@ final class Register extends Component
 
     public function onRegister()
     {
-        throw_unless($this->registrationAllowed,
+        throw_unless($this->registrationIsAllowed(),
             new ApplicationException(lang('igniter.user::default.login.alert_registration_disabled')));
 
         $this->form->validate();
@@ -100,45 +113,29 @@ final class Register extends Component
         $action = resolve(RegisterCustomer::class);
         $customer = $action->handle($this->form->except(['password_confirm', 'terms']));
 
-        if ($customer->is_activated) {
-            $customer->mailSendRegistration(['account_login_link' => page_url($this->loginPage)]);
-        } else {
-            $customer->mailSendEmailVerification([
-                'account_activation_link' => page_url($this->activationPage).'?code='.$customer->getActivationCode(),
-            ]);
-        }
+        // Every new customer must verify the email address before signing in.
+        $customer->sendEmailVerification(fn(string $code): string => $this->activationLink($code));
 
-        $customer->is_activated
-            ? flash()->success(lang('igniter.user::default.login.alert_account_created'))
-            : flash()->overlay(lang('igniter.user::default.login.alert_account_activation'));
+        flash()->overlay(lang('igniter.user::default.login.alert_account_activation'));
 
-        return $customer->is_activated
-            ? redirect()->intended($this->safeRedirectUrl(get('redirect'), page_url($this->redirectPage)))
-            : redirect()->to($this->safeRedirectUrl(get('redirect'), page_url($this->loginPage)));
+        $loginUrl = page_url($this->loginPage);
+
+        return redirect()->to($this->redirect !== '' ? safe_redirect_url(page_url($this->redirect), $loginUrl) : $loginUrl);
     }
 
-    /**
-     * The redirect query parameter comes from the request, so only paths on this
-     * site are followed. Anything else, such as https://evil.test or
-     * //evil.test, falls back to the configured page.
-     */
-    protected function safeRedirectUrl(mixed $url, string $fallback): string
+    protected function activationLink(string $code): string
     {
-        if (!is_string($url) || $url === '' || preg_match('/[\\\\\x00-\x1F]/', $url)) {
-            return $fallback;
-        }
+        return page_url($this->activationPage).'?code='.$code;
+    }
 
-        if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
-            return $url;
-        }
+    public function registrationIsAllowed(): bool
+    {
+        return (bool)setting('allow_registration', true);
+    }
 
-        $host = parse_url($url, PHP_URL_HOST);
-        $scheme = parse_url($url, PHP_URL_SCHEME);
-
-        return is_string($host) && in_array($scheme, ['http', 'https'], true)
-        && strcasecmp($host, (string)parse_url(url('/'), PHP_URL_HOST)) === 0
-            ? $url
-            : $fallback;
+    public function registrationTermsAreRequired(): bool
+    {
+        return $this->agreeTermsSlug !== null && $this->agreeTermsSlug !== '';
     }
 
     public function onActivate()
@@ -153,6 +150,14 @@ final class Register extends Component
         $customer = $action->activate($this->activationCode);
 
         $customer->mailSendRegistration(['account_login_link' => page_url($this->loginPage)]);
+
+        if (!$customer->is_activated) {
+            flash()->overlay(lang('igniter.user::default.login.alert_account_pending_approval'));
+
+            return redirect()->to(page_url($this->loginPage));
+        }
+
+        flash()->success(lang('igniter.user::default.login.alert_email_verified'));
 
         return redirect()->to(page_url($this->redirectPage));
     }

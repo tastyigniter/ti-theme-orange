@@ -20,6 +20,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -39,16 +40,22 @@ final class LocationList extends Component
     use WithPagination;
 
     /** Distance unit to use, mile or km */
+    #[Locked]
     public string $distanceUnit = 'mi';
 
+    #[Locked]
     public string $menusPage = 'local.menus';
 
+    #[Locked]
     public int $itemPerPage = 20;
 
+    #[Locked]
     public bool $showThumb = true;
 
+    #[Locked]
     public int $thumbWidth = 95;
 
+    #[Locked]
     public int $thumbHeight = 80;
 
     #[Url]
