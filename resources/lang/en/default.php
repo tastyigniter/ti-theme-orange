@@ -51,6 +51,8 @@ return [
     'text_no_delivery_address' => 'No delivery address provided',
     'text_register' => "Register <small>It's easy and always will be.</small>",
     'text_forgot' => 'Forgot password?',
+    'text_verify_email' => 'Verify your email address',
+    'text_verify_email_password' => 'Enter your account password to finish verifying your email address. If you did not create this account or do not know its password, reset the password instead.',
     'text_please_wait_info' => 'Reserving your table. Please wait...',
 
     'menu_menu' => 'View Menu',
@@ -150,6 +152,7 @@ return [
     'button_more_reviews' => 'Click to see more reviews',
     'button_view_cart' => 'View Cart',
     'button_register' => 'Register',
+    'button_verify_email' => 'Verify email',
     'button_show_more_options' => 'Show more',
     'button_show_less_options' => 'Show less',
 

@@ -24,6 +24,15 @@ final class Register extends Component
     #[Url(as: 'code')]
     public string $activationCode = '';
 
+    /**
+     * The account password, asked for when the verification link is opened
+     * outside the browser that registered the account.
+     */
+    public string $activationPassword = '';
+
+    #[Locked]
+    public bool $activationRequiresPassword = false;
+
     #[Locked]
     public string $activationPage = 'account.register';
 
@@ -98,7 +107,15 @@ final class Register extends Component
         $this->registrationAllowed = $this->registrationIsAllowed();
         $this->requireRegistrationTerms = $this->registrationTermsAreRequired();
 
-        if ($this->activationCode !== '') {
+        if ($this->activationCode === '') {
+            return;
+        }
+
+        // Anyone can register with someone else's email address, so a link opened
+        // in another browser only verifies once the account password is entered.
+        $this->activationRequiresPassword = resolve(RegisterCustomer::class)->requiresPasswordToActivate($this->activationCode);
+
+        if (!$this->activationRequiresPassword) {
             $this->onActivate();
         }
     }
@@ -147,7 +164,19 @@ final class Register extends Component
         ]);
 
         $action = resolve(RegisterCustomer::class);
-        $customer = $action->activate($this->activationCode);
+
+        $password = null;
+        if ($action->requiresPasswordToActivate($this->activationCode)) {
+            $this->activationRequiresPassword = true;
+            $this->validate([
+                'activationPassword' => ['required', 'string', 'max:255'],
+            ], [], [
+                'activationPassword' => lang('igniter.user::default.login.label_password'),
+            ]);
+            $password = $this->activationPassword;
+        }
+
+        $customer = $action->activate($this->activationCode, $password);
 
         $customer->mailSendRegistration(['account_login_link' => page_url($this->loginPage)]);
 

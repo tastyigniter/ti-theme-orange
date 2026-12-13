@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Igniter\Api\Models\Token;
 use Igniter\Cart\Facades\Cart;
+use Igniter\Cart\Models\Order;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Orange\Livewire\AccountSettings;
 use Igniter\System\Mail\AnonymousTemplateMailable;
@@ -115,6 +117,21 @@ it('requires the new email address to be verified after it is changed', function
         && str_starts_with($mail->viewData['account_activation_link'], page_url('account.register').'?code=')
         && hash('sha256', str($mail->viewData['account_activation_link'])->after('?code=')->toString()) === $customer->activation_code
         && $mail->to[0]['address'] === 'new@email.com');
+});
+
+it('does not claim guest orders or keep api tokens when the email is changed to another address', function(): void {
+    Mail::fake();
+    $order = Order::factory()->create(['customer_id' => null, 'email' => 'victim@example.com']);
+    Token::createToken($this->customer, 'device', ['*']);
+
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.email', 'victim@example.com')
+        ->call('onUpdate');
+
+    expect($this->customer->fresh()->hasVerifiedEmail())->toBeFalse()
+        ->and($this->customer->tokens()->count())->toBe(0)
+        ->and($order->fresh()->customer_id)->toBeNull();
 });
 
 it('keeps the email address verified when other settings change', function(): void {
