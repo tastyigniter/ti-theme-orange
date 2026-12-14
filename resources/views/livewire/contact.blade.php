@@ -78,14 +78,15 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <div @class(['form-floating', 'is-invalid' => has_form_error('telephone')])>
+                        <div @class(['form-floating', 'is-invalid' => has_form_error('comment')])>
                             <textarea
                                 wire:model="comment"
+                                id="comment"
                                 name="comment"
                                 class="form-control"
                                 rows="5"
                             ></textarea>
-                            <label for="telephone">@lang('igniter.orange::default.contact.label_comment')</label>
+                            <label for="comment">@lang('igniter.orange::default.contact.label_comment')</label>
                         </div>
                         <x-igniter-orange::forms.error field="comment" class="text-danger"/>
                     </div>

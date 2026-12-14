@@ -70,3 +70,19 @@ it('fails to submit contact form with invalid fields', function(): void {
         ->call('onSubmit')
         ->assertHasErrors(['email', 'fullName']);
 });
+
+it('marks the comment field invalid from its own error', function(): void {
+    $html = Livewire::test(Contact::class)
+        ->set('subject', 'General Enquiry')
+        ->set('email', 'test@example.com')
+        ->set('fullName', 'Test User')
+        ->set('telephone', '1234567890')
+        ->set('comment', str_repeat('a', 1501))
+        ->call('onSubmit')
+        ->assertHasErrors(['comment'])
+        ->assertHasNoErrors(['telephone'])
+        ->html();
+
+    expect($html)->toContain('<label for="comment">')
+        ->and(preg_match('/form-floating is-invalid">\s*<textarea/', $html))->toBe(1);
+});
