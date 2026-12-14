@@ -26,7 +26,7 @@
                             />
                             <label for="last_name">@lang('igniter.user::default.settings.label_last_name')</label>
                         </div>
-                        <x-igniter-orange::forms.error field="form.first_name" class="text-danger"/>
+                        <x-igniter-orange::forms.error field="form.last_name" class="text-danger"/>
                     </div>
                 </div>
             </div>

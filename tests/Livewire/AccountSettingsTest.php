@@ -203,3 +203,16 @@ it('changes the password and logs out with the correct current password', functi
     expect(Auth::check())->toBeFalse()
         ->and(Hash::check('new-password', $this->customer->refresh()->password))->toBeTrue();
 });
+
+it('shows the last name error under the last name', function(): void {
+    $html = Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->set('form.first_name', 'Test')
+        ->set('form.last_name', '')
+        ->call('onUpdate')
+        ->assertHasErrors(['form.last_name'])
+        ->assertHasNoErrors(['form.first_name'])
+        ->html();
+
+    expect($html)->toContain(lang('validation.required', ['attribute' => lang('igniter.user::default.settings.label_last_name')]));
+});
