@@ -7,6 +7,7 @@ namespace Igniter\Orange\Livewire;
 use Igniter\Flame\Exception\ApplicationException;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
+use Igniter\Orange\Livewire\Concerns\UsesCaptcha;
 use Igniter\Orange\Livewire\Forms\RegisterForm;
 use Igniter\User\Actions\RegisterCustomer;
 use Illuminate\Contracts\View\View;
@@ -17,6 +18,7 @@ use Livewire\Component;
 final class Register extends Component
 {
     use ConfigurableComponent;
+    use UsesCaptcha;
     use UsesPage;
 
     public RegisterForm $form;
@@ -94,7 +96,7 @@ final class Register extends Component
                 'options' => self::getThemePageOptions(...),
                 'validationRule' => 'required|regex:/^[a-z0-9\-_\.]+$/i',
             ],
-        ];
+        ] + $this->captchaProperties();
     }
 
     public function render(): View
@@ -131,6 +133,7 @@ final class Register extends Component
             new ApplicationException(lang('igniter.user::default.login.alert_registration_disabled')));
 
         $this->form->validate();
+        $this->validateCaptcha();
 
         $action = resolve(RegisterCustomer::class);
         $customer = $action->handle($this->form->except(['password_confirm', 'terms']));

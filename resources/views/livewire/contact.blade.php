@@ -91,6 +91,8 @@
                         <x-igniter-orange::forms.error field="comment" class="text-danger"/>
                     </div>
 
+                    @include('igniter-orange::includes.captcha.livewire')
+
                     <div class="buttons">
                         <button
                             type="submit"

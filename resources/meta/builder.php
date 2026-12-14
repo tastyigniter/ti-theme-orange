@@ -282,6 +282,7 @@ return [
         'igniter-orange::slider' => ['icon' => 'fa fa-images'],
         'igniter-orange::banner-preview' => ['icon' => 'fa fa-rectangle-ad'],
         'igniter-orange::featured-items' => ['icon' => 'fa fa-star'],
+        'igniter-orange::featured-locations' => ['icon' => 'fa fa-map-location-dot'],
         'igniter-orange::local-search' => ['icon' => 'fa fa-magnifying-glass-location', 'unique' => true],
         'igniter-orange::newsletter-subscribe-form' => ['icon' => 'fa fa-envelope'],
 

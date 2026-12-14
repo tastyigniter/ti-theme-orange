@@ -11,6 +11,7 @@ use Igniter\Local\Facades\Location;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Actions\EnsureUniqueProcess;
+use Igniter\Orange\Livewire\Concerns\UsesCaptcha;
 use Igniter\Orange\Livewire\Forms\BookingForm;
 use Igniter\Reservation\Classes\BookingManager;
 use Igniter\Reservation\Classes\TableSelection;
@@ -38,6 +39,7 @@ use Throwable;
 final class Booking extends Component
 {
     use ConfigurableComponent;
+    use UsesCaptcha;
     use UsesPage;
 
     public const string STEP_PICKER = 'picker';
@@ -170,7 +172,7 @@ final class Booking extends Component
                 'options' => self::getThemePageOptions(...),
                 'validationRule' => 'required|regex:/^[a-z0-9\-_\.]+$/i',
             ],
-        ];
+        ] + $this->captchaProperties();
     }
 
     public function render(): View
@@ -330,6 +332,7 @@ final class Booking extends Component
             });
 
             $this->form->validate();
+            $this->validateCaptcha();
 
             $reservation = $this->manager->loadReservation();
 

@@ -147,6 +147,8 @@
                         </div>
                     @endif
 
+                    @include('igniter-orange::includes.captcha.livewire')
+
                     <div class="row">
                         <div class="col-12 mb-2">
                             <button
