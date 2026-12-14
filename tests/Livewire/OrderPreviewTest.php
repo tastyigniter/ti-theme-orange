@@ -191,6 +191,36 @@ it('handles reorder', function(): void {
         ->assertRedirect();
 });
 
+it('adds the dishes still sold and warns about the rest', function(): void {
+    $menu = Menu::factory()->create();
+    $menu->locations()->attach($this->order->location);
+    $this->order->menus()->create([
+        'menu_id' => $menu->getKey(),
+        'name' => $menu->menu_name,
+        'quantity' => 1,
+        'price' => $menu->menu_price,
+        'subtotal' => $menu->menu_price,
+        'option_values' => [],
+    ]);
+    $this->order->menus()->create([
+        'menu_id' => 999999,
+        'name' => 'Removed dish',
+        'quantity' => 1,
+        'price' => 10,
+        'subtotal' => 10,
+        'option_values' => [],
+    ]);
+
+    Livewire::test(OrderPreview::class, ['hash' => $this->order->hash])
+        ->call('onReOrder')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $warning = flash()->messages()->firstWhere('level', 'warning');
+    expect(resolve(CartManager::class)->cartInstance($this->order->location_id)->content()->pluck('id')->all())->toBe([$menu->getKey()])
+        ->and($warning?->message)->toBe(sprintf(lang('igniter.orange::default.alert_reorder_partial'), 'Removed dish'));
+});
+
 it('uses the original order location when validating a reorder', function(): void {
     $currentLocation = LocationModel::factory()->create();
     resolve('location')->setCurrent($currentLocation);

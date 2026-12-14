@@ -187,16 +187,23 @@ final class OrderPreview extends Component
                 $location->setModel($order->location);
                 $cartManager->cartInstance($order->location_id);
 
-                $unavailableItems = $this->getUnavailableReorderItems($order, $cartManager);
-                if ($unavailableItems !== []) {
+                $unavailableItems = $this->getUnavailableReorderItems($order, $cartManager, $choicesUnavailable);
+
+                // A dish whose saved choices can't be made again is not reordered with other choices: refuse it all
+                if ($choicesUnavailable) {
                     throw new ApplicationException($this->formatUnavailableReorderMessage($unavailableItems));
                 }
 
                 $this->normalizeHistoricalOrderOptions($order);
 
+                // Add what is still sold; the rest is named in a warning once the customer is on the menu
+                $countBefore = $cartManager->getCart()->count();
                 $notes = $cartManager->restoreWithOrderMenus($order->getOrderMenus());
-                if ($notes) {
-                    throw new ApplicationException($this->formatUnavailableReorderMessage($notes));
+                // The check above names the dishes and choices more clearly than the cart's notes
+                $unavailableItems = $unavailableItems ?: $notes;
+
+                if ($unavailableItems !== [] && $cartManager->getCart()->count() <= $countBefore) {
+                    throw new ApplicationException($this->formatUnavailableReorderMessage($unavailableItems));
                 }
             } finally {
                 $cartManager->getCart()->instance($currentInstance);
@@ -209,6 +216,10 @@ final class OrderPreview extends Component
             flash()->success(sprintf(
                 lang('igniter.cart::default.orders.alert_reorder_success'), $order->order_id,
             ));
+
+            if ($unavailableItems !== []) {
+                flash()->warning($this->formatUnavailableReorderMessage($unavailableItems, 'igniter.orange::default.alert_reorder_partial'));
+            }
 
             $this->redirect(page_url($this->menusPage, [
                 'orderId' => $order->order_id,
@@ -237,9 +248,10 @@ final class OrderPreview extends Component
         flash()->success(lang('igniter.cart::default.orders.alert_cancel_success'));
     }
 
-    protected function getUnavailableReorderItems($order, CartManager $cartManager): array
+    protected function getUnavailableReorderItems($order, CartManager $cartManager, ?bool &$choicesUnavailable = null): array
     {
         $unavailable = [];
+        $choicesUnavailable = false;
 
         foreach ($order->getOrderMenus() as $orderMenu) {
             if (!$menu = $orderMenu->menu) {
@@ -297,6 +309,8 @@ final class OrderPreview extends Component
             }
 
             if ($hasUnavailableSavedSelection) {
+                $choicesUnavailable = true;
+
                 continue;
             }
 
@@ -317,6 +331,7 @@ final class OrderPreview extends Component
                         $resolvedSelections[$menuOptionId] ?? [],
                     );
                 } catch (Throwable $ex) {
+                    $choicesUnavailable = true;
                     $unavailable[] = $orderMenu->name.' – '.trim(strip_tags($ex->getMessage()));
                 }
             }
@@ -325,7 +340,7 @@ final class OrderPreview extends Component
         return array_values(array_unique(array_filter($unavailable)));
     }
 
-    protected function formatUnavailableReorderMessage(array $items): string
+    protected function formatUnavailableReorderMessage(array $items, string $message = 'igniter.orange::default.alert_reorder_unavailable'): string
     {
         $grouped = [];
 
@@ -355,10 +370,7 @@ final class OrderPreview extends Component
             ->values()
             ->implode('; ');
 
-        return sprintf(
-            lang('igniter.orange::default.alert_reorder_unavailable'),
-            $details,
-        );
+        return sprintf(lang($message), $details);
     }
 
     protected function normalizeHistoricalOrderOptions($order): void
