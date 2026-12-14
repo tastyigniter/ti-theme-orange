@@ -202,6 +202,16 @@ it('button label returns cart is empty', function(): void {
         ->assertReturned(lang('igniter.cart::default.button_order').' · '.currency_format(10));
 });
 
+it('disables the checkout button while the cart cannot be checked out', function(): void {
+    Location::shouldReceive('checkMinimumOrderTotal')->andReturnTrue();
+    Location::shouldReceive('orderTypeIsDelivery')->andReturnFalse();
+
+    $html = Livewire::test(CartBox::class)->html();
+
+    expect(Cart::count())->toBe(0)
+        ->and(preg_match('/<button[^>]*checkout-btn[^>]*\sdisabled[\s>]/', $html))->toBe(1);
+});
+
 it('returns true when tipping is enabled', function(): void {
     Livewire::test(CartBox::class)
         ->call('tippingEnabled')
