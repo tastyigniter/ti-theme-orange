@@ -62,6 +62,15 @@ it('mounts and prepare props', function(): void {
         ->assertSet('registrationAllowed', false);
 });
 
+it('shows why an unknown activation link failed instead of an error page', function(): void {
+    Livewire::test(Register::class, ['activationCode' => 'not-a-real-code'])
+        ->assertOk()
+        ->assertNoRedirect();
+
+    expect(flash()->messages()->first()?->message)->toBe(lang('igniter.user::default.reset.alert_activation_failed'))
+        ->and(Auth::customer())->toBeNull();
+});
+
 it('activates previously registered account on mount', function(): void {
     Mail::fake();
 

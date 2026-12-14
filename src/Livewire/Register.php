@@ -116,7 +116,12 @@ final class Register extends Component
         $this->activationRequiresPassword = resolve(RegisterCustomer::class)->requiresPasswordToActivate($this->activationCode);
 
         if (!$this->activationRequiresPassword) {
-            $this->onActivate();
+            // An unknown or used link leaves the customer on the register page with the reason
+            try {
+                $this->onActivate();
+            } catch (ApplicationException $ex) {
+                flash()->error($ex->getMessage())->now();
+            }
         }
     }
 
