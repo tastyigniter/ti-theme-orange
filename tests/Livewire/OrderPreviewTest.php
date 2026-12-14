@@ -340,8 +340,10 @@ it('handles cancel order', function(): void {
     ]);
 
     Livewire::test(OrderPreview::class, ['hash' => $order->hash])
+        ->assertSet('showCancelButton', true)
         ->call('onCancel')
-        ->assertHasNoErrors();
+        ->assertHasNoErrors()
+        ->assertSet('showCancelButton', false);
 });
 
 it('errors when reordering with a menu item no longer available at the order location', function(): void {

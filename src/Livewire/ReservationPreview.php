@@ -85,6 +85,9 @@ final class ReservationPreview extends Component
             'onCancel' => lang('igniter.reservation::default.alert_cancel_failed'),
         ]));
 
+        // A cancelled booking can't be cancelled again: hide the button without a reload
+        $this->showCancelButton = false;
+
         flash()->success(lang('igniter.reservation::default.alert_cancel_success'));
     }
 
