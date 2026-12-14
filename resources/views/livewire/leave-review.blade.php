@@ -47,7 +47,7 @@
                                 for="service"
                             >@lang('igniter.local::default.review.label_service')</label>
                             <x-igniter-orange::star-rating
-                                :score="$quality ?? 0"
+                                :score="$service ?? 0"
                                 :readOnly="$hasCustomerReview"
                                 :name="'service'"
                                 class="h4 text-warning"

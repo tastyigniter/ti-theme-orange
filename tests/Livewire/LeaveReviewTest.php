@@ -144,3 +144,36 @@ it('does not let the browser change the review target settings', function(string
     'hash param' => ['hashParamName', 'code'],
     'hash' => ['reviewableHash', 'abc'],
 ])->throws(CannotUpdateLockedPropertyException::class);
+
+it('shows each saved rating on its own stars', function(): void {
+    $customer = Customer::factory()->create();
+    $order = Order::factory()->create([
+        'customer_id' => $customer->getKey(),
+        'processed' => '1',
+    ]);
+    $order->status_history()->create([
+        'status_id' => setting('completed_order_status')[0],
+        'comment' => 'Order completed',
+    ]);
+    Review::create([
+        'customer_id' => $customer->getKey(),
+        'location_id' => $order->location_id,
+        'reviewable_type' => 'orders',
+        'reviewable_id' => $order->getKey(),
+        'author' => 'Test',
+        'quality' => 5,
+        'delivery' => 3,
+        'service' => 1,
+        'review_text' => 'Saved review',
+    ]);
+
+    $html = Livewire::actingAs($customer, 'igniter-customer')
+        ->test(LeaveReview::class, ['reviewableHash' => $order->hash])
+        ->html();
+
+    $filled = collect(explode('form-group flex-fill', $html))->slice(1)
+        ->map(fn(string $group): int => substr_count($group, 'class="fa-star fa"'))
+        ->values()->all();
+
+    expect($filled)->toBe([5, 3, 1]);
+});
