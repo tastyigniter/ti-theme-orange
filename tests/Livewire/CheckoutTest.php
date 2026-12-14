@@ -138,6 +138,15 @@ it('can mount and prepare props', function(): void {
     Event::assertDispatched('igniter.orange.checkCheckoutSecurity');
 });
 
+it('sends the customer home when no location is open for orders', function(): void {
+    LocationFacade::partialMock()->shouldReceive('current')->andReturnNull();
+
+    Livewire::test(Checkout::class)
+        ->assertRedirect(page_url('home'));
+
+    expect(flash()->messages()->first()?->message)->toBe(lang('igniter.local::default.alert_location_required'));
+});
+
 it('mount redirects when order is already processed', function(): void {
     Event::fake([
         'igniter.orange.checkCheckoutSecurity',
