@@ -8,10 +8,11 @@
                         <div @class(['form-floating'])>
                             <input
                                 wire:model="form.first_name"
+                                id="first_name"
                                 class="form-control"
                                 name="first_name"
                             />
-                            <label for="firstName">@lang('igniter.user::default.settings.label_first_name')</label>
+                            <label for="first_name">@lang('igniter.user::default.settings.label_first_name')</label>
                         </div>
                         <x-igniter-orange::forms.error field="form.first_name" class="text-danger"/>
                     </div>
@@ -21,6 +22,7 @@
                         <div @class(['form-floating'])>
                             <input
                                 wire:model="form.last_name"
+                                id="last_name"
                                 class="form-control"
                                 name="last_name"
                             />
@@ -46,6 +48,7 @@
                         <div @class(['form-floating'])>
                             <input
                                 wire:model="form.email"
+                                id="email"
                                 class="form-control"
                                 type="email"
                                 :placeholder="@lang('igniter.user::default.settings.label_email')"
@@ -83,8 +86,9 @@
                         type="password"
                         class="form-control"
                         wire:model="form.old_password"
+                        id="old_password"
                     />
-                    <label for="password" class="form-check-label">
+                    <label for="old_password" class="form-check-label">
                         @lang('igniter.user::default.settings.label_old_password')
                     </label>
                 </div>
@@ -99,6 +103,7 @@
                                 type="password"
                                 class="form-control"
                                 wire:model="form.password"
+                                id="password"
                                 placeholder="@lang('igniter.user::default.settings.label_password')"
                             >
                             <label for="password" class="form-check-label">
@@ -115,8 +120,9 @@
                                 type="password"
                                 class="form-control"
                                 wire:model="form.password_confirmation"
+                                id="password_confirmation"
                             >
-                            <label for="password" class="form-check-label">
+                            <label for="password_confirmation" class="form-check-label">
                                 @lang('igniter.user::default.settings.label_password_confirm')
                             </label>
                         </div>

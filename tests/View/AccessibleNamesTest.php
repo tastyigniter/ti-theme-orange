@@ -21,3 +21,16 @@ it('gives every icon-only button an accessible name', function(): void {
 
     expect($unnamed)->toBe([]);
 });
+
+it('labels the account details and newsletter fields', function(string $view): void {
+    $contents = file_get_contents(__DIR__.'/../../resources/views/'.$view);
+    preg_match_all('/<label[^>]*\bfor="([^"]+)"/', $contents, $matches);
+
+    $unmatched = array_filter(array_unique($matches[1]), fn(string $for): bool => !str_contains($contents, 'id="'.$for.'"'));
+
+    expect($matches[1])->not->toBeEmpty()
+        ->and(array_values($unmatched))->toBe([]);
+})->with([
+    'livewire/account-settings.blade.php',
+    'livewire/newsletter-subscribe-form.blade.php',
+]);

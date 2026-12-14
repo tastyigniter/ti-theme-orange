@@ -6,8 +6,10 @@
             wire:submit="onSubscribe"
         >
             <div class="input-group subscribe-group">
+                <label for="subscribe-email" class="visually-hidden">@lang('igniter.orange::default.newsletter.label_email')</label>
                 <input
                     wire:model="email"
+                    id="subscribe-email"
                     name="email"
                     type="text"
                     class="form-control rounded"
