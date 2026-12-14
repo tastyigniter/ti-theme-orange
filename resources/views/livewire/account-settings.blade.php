@@ -51,7 +51,7 @@
                                 id="email"
                                 class="form-control"
                                 type="email"
-                                :placeholder="@lang('igniter.user::default.settings.label_email')"
+                                placeholder="@lang('igniter.user::default.settings.label_email')"
                             />
                             <label for="email">@lang('igniter.user::default.settings.label_email')</label>
                         </div>

@@ -238,3 +238,12 @@ it('loads the saved newsletter choice', function(bool $subscribed): void {
         ->test(AccountSettings::class)
         ->assertSet('form.newsletter', $subscribed);
 })->with([true, false]);
+
+it('gives the email field a plain placeholder, not an Alpine expression', function(): void {
+    $html = Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->html();
+
+    expect($html)->toContain('placeholder="'.lang('igniter.user::default.settings.label_email').'"')
+        ->not->toContain(':placeholder=');
+});
