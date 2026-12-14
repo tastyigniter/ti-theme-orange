@@ -11,6 +11,9 @@ use Igniter\Orange\Livewire\Features\SupportFlashMessages;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportRedirects\Redirector;
 use Livewire\Mechanisms\HandleComponents\ComponentContext;
+use RuntimeException;
+
+use function Livewire\store;
 
 it('handles exception and stops propagation when not in debug mode', function(): void {
     config()->set('app.debug', false);
@@ -126,9 +129,9 @@ it('keeps flash messages for the next page when the component redirects', functi
     $component = new SupportFlashMessages;
     $component->setComponent(new class
     {
-        public function dispatch($event, $messages): void
+        public function dispatch($event, $messages): never
         {
-            throw new \RuntimeException('The messages were sent to the page being left');
+            throw new RuntimeException('The messages were sent to the page being left');
         }
     });
 
@@ -148,16 +151,16 @@ it('keeps flash messages for the next page when the component called redirect()'
     $component = new SupportFlashMessages;
     $component->setComponent($livewire = new class
     {
-        public function dispatch($event, $messages): void
+        public function dispatch($event, $messages): never
         {
-            throw new \RuntimeException('The messages were sent to the page being left');
+            throw new RuntimeException('The messages were sent to the page being left');
         }
     });
 
     flash()->success('Order added to your cart');
 
     // $this->redirect() keeps the URL in the component's store before Livewire adds the redirect effect
-    \Livewire\store($livewire)->set('redirect', 'http://localhost/menus');
+    store($livewire)->set('redirect', 'http://localhost/menus');
     $component->dehydrate(new ComponentContext(null, false));
 
     expect(flash()->messages()->pluck('message')->all())->toBe(['Order added to your cart']);
