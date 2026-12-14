@@ -18,7 +18,7 @@
                 if (message.overlay) {
                     var modal = this.buildOverlayModal(message);
                     document.body.appendChild(modal);
-                    var modalElement = new bootstrap.Modal(modal, message.important ? self.overlayOptions : {});
+                    var modalElement = new bootstrap.Modal(modal, message.important ? this.overlayOptions : {});
                     modalElement.show();
                 } else {
                     var toast = this.buildToast(message);
@@ -93,6 +93,9 @@
                 if (message.actionUrl) {
                     modalOk.setAttribute('href', message.actionUrl);
                 } else {
+                    // Without an href the link is not a button to assistive technology
+                    modalOk.setAttribute('role', 'button');
+                    modalOk.setAttribute('tabindex', '0');
                     modalOk.setAttribute('data-bs-dismiss', 'modal');
                 }
                 modalOk.textContent = message.actionText ?? 'Ok';
