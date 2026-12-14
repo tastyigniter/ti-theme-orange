@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Igniter\Orange\Livewire\Features;
 
+use Igniter\Flame\Exception\ApplicationException;
+use Igniter\Flame\Exception\FlashException;
 use Igniter\Flame\Flash\Message;
 use Illuminate\Validation\ValidationException;
 use Livewire\ComponentHook;
@@ -13,12 +15,33 @@ use stdClass;
 
 final class SupportFlashMessages extends ComponentHook
 {
+    /**
+     * An application error (a closed location, a coupon that does not apply, registration
+     * switched off) is meant for the customer, so its message is shown as a toast. Any
+     * other error shows the debug page in debug mode, and otherwise a generic message,
+     * since its own message can expose internals.
+     */
     public function exception($e, $stopPropagation): void
     {
-        if (!config('app.debug') && !$e instanceof ValidationException) {
+        if ($e instanceof ValidationException) {
+            return;
+        }
+
+        if ($e instanceof ApplicationException || $e instanceof FlashException) {
             flash()->error($e->getMessage())->important();
             $stopPropagation();
+
+            return;
         }
+
+        if (config('app.debug')) {
+            return;
+        }
+
+        report($e);
+
+        flash()->error(lang('igniter.orange::default.alert_error_generic'))->important();
+        $stopPropagation();
     }
 
     public function dehydrate($context): void
