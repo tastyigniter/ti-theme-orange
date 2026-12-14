@@ -20,6 +20,11 @@ window.OrangeFulfillment = (timeslot) => {
                 this.orderDate = value;
             });
 
+            // The times change with the order type, so follow the component rather than the page-load copy
+            this.$wire.$watch('timeslotTimes', value => {
+                this.timeslot = value;
+            });
+
             this.$wire.$watch('orderType', value => {
                 this.hideDeliveryAddress = value !== 'delivery';
             });
