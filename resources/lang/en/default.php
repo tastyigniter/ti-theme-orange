@@ -210,8 +210,18 @@ return [
         'alert_contact_sent' => 'Message Sent successfully, we will get back to you shortly!',
     ],
 
+    'button_use_my_location' => 'Use my location',
+    'button_go_to_slide' => 'Go to slide %s',
+    'button_add_menu_item' => 'Add %s',
+    'button_remove' => 'Remove',
+    'button_apply_coupon' => 'Apply coupon',
+    'button_decrease_quantity' => 'Decrease quantity',
+    'button_increase_quantity' => 'Increase quantity',
+    'button_search' => 'Search',
+
     'newsletter' => [
         'text_subscribe' => 'Subscribe to our newsletter',
+        'button_subscribe' => 'Subscribe',
 
         'label_email' => 'Email',
 

@@ -85,6 +85,7 @@
                                         <button
                                             type="button"
                                             data-control="user-position"
+                                            aria-label="@lang('igniter.orange::default.button_use_my_location')"
                                             class="btn shadow-none"
                                         ><i class="fa fa-location-arrow fs-5 align-bottom"></i></button>
                                     </div>

@@ -15,6 +15,7 @@
                 <button
                     type="submit"
                     id="subscribeButton"
+                    aria-label="@lang('igniter.orange::default.newsletter.button_subscribe')"
                     class="btn btn btn-light rounded ms-2"
                 ><i class="fa fa-paper-plane"></i></button>
             </div>

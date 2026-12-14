@@ -20,6 +20,7 @@
     <button
         type="button"
         class="btn btn-outline-secondary rounded py-1 px-2 float-end"
+        aria-label="{{ sprintf(lang('igniter.orange::default.button_add_menu_item'), $menuItemData->name) }}"
     >
         <i @class([
             'fa fa-plus' => $menuItemData->mealtimeIsAvailable(),

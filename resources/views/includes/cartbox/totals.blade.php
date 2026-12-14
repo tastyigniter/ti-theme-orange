@@ -20,6 +20,7 @@
                                 type="button"
                                 class="btn btn-sm"
                                 wire:click="onRemoveCondition('{{ $id }}')"
+                                aria-label="@lang('igniter.orange::default.button_remove')"
                             ><i
                                     class="fa fa-times"
                                     wire:loading.class="fa fa-spinner fa-spin"

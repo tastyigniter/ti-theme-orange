@@ -67,6 +67,7 @@
                     <button
                         class="btn btn-secondary btn-lg fw-bold ms-lg-3 rounded"
                         type="button"
+                        aria-label="@lang('igniter.orange::default.button_search')"
                     ><i class="fa fa-search"></i></button>
                 </div>
             </div>
@@ -114,6 +115,7 @@
                             <button
                                 type="button"
                                 data-control="user-position"
+                                aria-label="@lang('igniter.orange::default.button_use_my_location')"
                                 class="btn shadow-none"
                                 wire:loading.class="disabled"
                             ><i class="fa fa-location-arrow fs-5 align-bottom"></i></button>
