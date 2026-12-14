@@ -383,14 +383,15 @@ final class Checkout extends Component
             }
 
             if ($this->cartManager->deliveryChargeIsUnavailable()) {
-                return true;
+                throw new ApplicationException(lang('igniter.local::default.alert_delivery_area_unavailable'));
             }
 
             Event::dispatch('igniter.orange.checkCheckoutSecurity');
 
             return null;
         } catch (Exception $ex) {
-            flash()->warning($ex->getMessage())->now();
+            // Every caller redirects to the menu page, so keep the message for that request
+            flash()->warning($ex->getMessage());
 
             return true;
         }

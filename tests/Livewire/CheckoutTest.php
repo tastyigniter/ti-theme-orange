@@ -165,10 +165,13 @@ it('mount redirects when checkout security checks fails', function(): void {
     $result->location->delivery_areas()->save($area);
     LocationFacade::updateNearbyArea($area);
 
-    $component = Livewire::test(Checkout::class)
+    Livewire::test(Checkout::class)
         ->assertRedirect(restaurant_url('local.menus'));
 
-    expect(flash()->messages()->first())->toBeNull();
+    // The reason is kept for the menu page the customer is sent to
+    expect(flash()->messages()->first())->level->toBe('warning')
+        ->message->toBe(lang('igniter.local::default.alert_delivery_area_unavailable'))
+        ->and(property_exists(flash()->messages()->first(), 'now'))->toBeFalse();
 });
 
 it('onValidate fails validation when checkout security checks fails', function(): void {
@@ -371,7 +374,9 @@ it('onConfirm fails validation when checkout security fails', function(): void {
     $component->dispatch('checkout::confirm')
         ->assertRedirect(restaurant_url('local.menus'));
 
-    expect(flash()->messages()->first())->toBeNull();
+    // The reason is kept for the menu page the customer is sent to
+    expect(flash()->messages()->first())->level->toBe('warning')
+        ->message->toBe(lang('igniter.local::default.alert_delivery_area_unavailable'));
 });
 
 it('onConfirm redirects to success page when order is already processed', function(): void {
