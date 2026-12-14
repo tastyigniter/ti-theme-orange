@@ -22,15 +22,18 @@
             ])
         </div>
     @else
-        <div class="py-3">
+        {{-- These rows have no side padding: keep their gutters from widening the page on phones --}}
+        <div class="py-3 overflow-hidden">
             @include('igniter-orange::includes.checkout.tab-fields', [
                 'fields' => $this->formTabFields('payments'),
             ])
         </div>
 
-        @include('igniter-orange::includes.checkout.tab-fields', [
-            'fields' => $this->formTabFields('terms'),
-        ])
+        <div class="overflow-hidden">
+            @include('igniter-orange::includes.checkout.tab-fields', [
+                'fields' => $this->formTabFields('terms'),
+            ])
+        </div>
     @endif
 
     <div class="p-3">
