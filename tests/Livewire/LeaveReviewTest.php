@@ -6,6 +6,7 @@ namespace Igniter\Orange\Tests\Livewire;
 
 use Igniter\Cart\Models\Order;
 use Igniter\Local\Models\Review;
+use Igniter\Local\Models\ReviewSettings;
 use Igniter\Orange\Livewire\LeaveReview;
 use Igniter\Reservation\Models\Reservation;
 use Igniter\User\Models\Customer;
@@ -176,4 +177,35 @@ it('shows each saved rating on its own stars', function(): void {
         ->values()->all();
 
     expect($filled)->toBe([5, 3, 1]);
+});
+
+it('tells the customer when reviews were switched off while the form was open', function(): void {
+    $customer = Customer::factory()->create();
+    $order = Order::factory()->create([
+        'customer_id' => $customer->getKey(),
+        'processed' => '1',
+    ]);
+    $order->status_history()->create([
+        'status_id' => setting('completed_order_status')[0],
+        'comment' => 'Order completed',
+    ]);
+
+    $component = Livewire::actingAs($customer, 'igniter-customer')
+        ->test(LeaveReview::class, ['reviewableHash' => $order->hash])
+        ->set('delivery', 5)
+        ->set('quality', 5)
+        ->set('service', 5)
+        ->set('comment', 'Great service!');
+
+    // An earlier test bound the model's save and fetch hooks to its own event dispatcher: bind them again
+    ReviewSettings::flushEventListeners();
+    ReviewSettings::clearInternalCache();
+    ReviewSettings::set('allow_reviews', false);
+    ReviewSettings::clearInternalCache();
+
+    $component->call('onLeaveReview')->assertHasNoErrors();
+
+    expect(flash()->messages()->first())->level->toBe('warning')
+        ->message->toBe(lang('igniter.local::default.review.alert_review_disabled'))
+        ->and(Review::where('review_text', 'Great service!')->exists())->toBeFalse();
 });
