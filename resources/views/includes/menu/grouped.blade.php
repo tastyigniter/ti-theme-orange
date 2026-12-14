@@ -13,19 +13,21 @@
                     $menuCategory = array_get($menuListCategories, $categoryId);
                     $menuCategoryAlias = strtolower(str_slug($menuCategory->name));
                 @endphp
-                <div id="category-{{ $menuCategoryAlias }}-heading" class="category-header" role="tab">
+                {{-- Collapsible sections, not tabs: each panel is a region named by its heading --}}
+                <div id="category-{{ $menuCategoryAlias }}-heading" class="category-header">
                     <h4
                         @class(['menu-group-toggle pt-3 pb-2 mb-0', 'collapsed' => $loop->iteration >= $collapseCategoriesAfter])
+                        id="category-{{ $menuCategoryAlias }}-title"
                         data-bs-toggle="collapse"
                         data-bs-target="#category-{{ $menuCategoryAlias }}-collapse"
-                        aria-expanded="false"
-                        aria-controls="category-{{ $menuCategoryAlias }}-heading"
+                        aria-expanded="{{ $loop->iteration < $collapseCategoriesAfter ? 'true' : 'false' }}"
+                        aria-controls="category-{{ $menuCategoryAlias }}-collapse"
                     >{{ $menuCategory->name }}</h4>
                 </div>
                 <div
                     id="category-{{ $menuCategoryAlias }}-collapse"
                     class="category-items collapse {{ $loop->iteration < $collapseCategoriesAfter ? 'show' : '' }}"
-                    role="tabpanel" aria-labelledby="{{ $menuCategoryAlias }}"
+                    role="region" aria-labelledby="category-{{ $menuCategoryAlias }}-title"
                 >
                     <div class="menu-category">
                         @if (strlen($menuCategory->description))
