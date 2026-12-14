@@ -32,6 +32,7 @@ final class SettingsForm extends Form
         $this->last_name = $customer->last_name ?? '';
         $this->telephone = $customer->telephone ?? '';
         $this->email = $customer->email ?? '';
+        $this->newsletter = (bool)($customer->newsletter ?? false);
     }
 
     public function validationAttributes(): array

@@ -230,3 +230,11 @@ it('shows the last name error under the last name', function(): void {
 
     expect($html)->toContain(lang('validation.required', ['attribute' => lang('igniter.user::default.settings.label_last_name')]));
 });
+
+it('loads the saved newsletter choice', function(bool $subscribed): void {
+    $this->customer->update(['newsletter' => $subscribed]);
+
+    Livewire::actingAs($this->customer, 'igniter-customer')
+        ->test(AccountSettings::class)
+        ->assertSet('form.newsletter', $subscribed);
+})->with([true, false]);
