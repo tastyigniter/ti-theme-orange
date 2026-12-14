@@ -27,7 +27,13 @@ final class SupportFlashMessages extends ComponentHook
             return;
         }
 
-        if (isset($context->effects['returns']) && $this->hasRedirector($context->effects['returns'])) {
+        // A redirect shows the messages on the next page, so leave them in the session for it:
+        // a returned redirect, or $this->redirect(), which keeps the URL in the component's store
+        // until Livewire's own redirect hook turns it into the redirect effect
+        if (isset($context->effects['redirect'])
+            || (isset($context->effects['returns']) && $this->hasRedirector($context->effects['returns']))
+            || ($this->component && $this->storeGet('redirect'))
+        ) {
             return;
         }
 

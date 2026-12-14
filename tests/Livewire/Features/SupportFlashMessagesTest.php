@@ -64,3 +64,46 @@ it('dispatches flash messages on dehydrate', function(): void {
     $context = [];
     $component->dehydrate($context);
 });
+
+it('keeps flash messages for the next page when the component redirects', function(): void {
+    request()->headers->set('X-Livewire', 'true');
+
+    $component = new SupportFlashMessages;
+    $component->setComponent(new class
+    {
+        public function dispatch($event, $messages): void
+        {
+            throw new \RuntimeException('The messages were sent to the page being left');
+        }
+    });
+
+    flash()->success('Order added to your cart');
+
+    // What $this->redirect() leaves on the component context
+    $context = new ComponentContext(null, false);
+    $context->effects = ['redirect' => 'http://localhost/menus'];
+    $component->dehydrate($context);
+
+    expect(flash()->messages()->pluck('message')->all())->toBe(['Order added to your cart']);
+});
+
+it('keeps flash messages for the next page when the component called redirect()', function(): void {
+    request()->headers->set('X-Livewire', 'true');
+
+    $component = new SupportFlashMessages;
+    $component->setComponent($livewire = new class
+    {
+        public function dispatch($event, $messages): void
+        {
+            throw new \RuntimeException('The messages were sent to the page being left');
+        }
+    });
+
+    flash()->success('Order added to your cart');
+
+    // $this->redirect() keeps the URL in the component's store before Livewire adds the redirect effect
+    \Livewire\store($livewire)->set('redirect', 'http://localhost/menus');
+    $component->dehydrate(new ComponentContext(null, false));
+
+    expect(flash()->messages()->pluck('message')->all())->toBe(['Order added to your cart']);
+});
