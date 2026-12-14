@@ -412,7 +412,11 @@ final class Booking extends Component
 
         return $reducedTimeslots->map(fn($dateTime, $index): stdClass => (object)[
             'dateTime' => $dateTime,
-            'fullyBooked' => in_array($dateTime->format('Y-m-d H:i'), $timeslotsBookedStatus),
+            // Keyed as the booking manager lists fully booked slots: the selected date at the slot's time, 'Y-m-d H:i:s'
+            'fullyBooked' => in_array(
+                $selectedDate->copy()->setTimeFromTimeString($dateTime->format('H:i'))->toDateTimeString(),
+                $timeslotsBookedStatus,
+            ),
             'isSelected' => $selectedIndex === $index,
         ]);
     }

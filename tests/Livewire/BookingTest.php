@@ -12,6 +12,7 @@ use Igniter\Local\Models\WorkingHour;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Livewire\Booking;
+use Igniter\Reservation\Classes\BookingManager;
 use Igniter\Reservation\Models\DiningArea;
 use Igniter\Reservation\Models\DiningTable;
 use Igniter\Reservation\Models\Reservation;
@@ -21,6 +22,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Mockery;
 
 beforeEach(function(): void {
     $this->location = LocationModel::factory()->create();
@@ -129,6 +131,21 @@ it('returns reduced timeslots', function(): void {
 
     $component = Livewire::test(Booking::class);
     expect($component->get('reducedTimeslots'))->toHaveLength($component->get('noOfSlots'));
+});
+
+it('marks the fully booked timeslots', function(): void {
+    $manager = Mockery::mock(BookingManager::class)->makePartial();
+    app()->instance(BookingManager::class, $manager);
+
+    $component = Livewire::test(Booking::class);
+    $firstSlot = $component->get('timeslots')->values()->first();
+    $fullyBooked = make_carbon($component->get('date'))->setTimeFromTimeString($firstSlot->format('H:i'))->toDateTimeString();
+    $manager->shouldReceive('isTimeslotsFullyBookedOn')->andReturn([$fullyBooked]);
+
+    $reduced = Livewire::test(Booking::class)->get('reducedTimeslots');
+
+    expect($reduced->firstWhere('fullyBooked', true)?->dateTime->format('H:i'))->toBe($firstSlot->format('H:i'))
+        ->and($reduced->where('fullyBooked', true))->toHaveCount(1);
 });
 
 it('returns disabled dates', function(): void {
