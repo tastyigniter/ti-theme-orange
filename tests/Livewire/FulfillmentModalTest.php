@@ -142,6 +142,27 @@ it('rejects later orders when the order type is ASAP only', function(): void {
         ->assertHasErrors(['isAsap']);
 });
 
+it('shows the order time error in the modal', function(): void {
+    $this->location->settings()->create([
+        'item' => LocationModel::DELIVERY,
+        'data' => ['is_enabled' => 1, 'time_restriction' => 1],
+    ]);
+
+    Livewire::test(FulfillmentModal::class)
+        ->set('isAsap', false)
+        ->call('onConfirm')
+        ->assertHasErrors(['isAsap'])
+        ->assertSeeHtml('id="isAsapFeedback"');
+});
+
+it('shows the order type error in the modal', function(): void {
+    Livewire::test(FulfillmentModal::class)
+        ->set('orderType', 'unknown')
+        ->call('onConfirm')
+        ->assertHasErrors(['orderType'])
+        ->assertSeeHtml('id="orderTypeFeedback"');
+});
+
 it('updates search query', function(): void {
     $area = LocationArea::factory()->create([
         'type' => 'polygon',
