@@ -6,6 +6,7 @@ namespace Igniter\Orange\Tests\Livewire;
 
 use Igniter\Cart\Classes\AbstractOrderType;
 use Igniter\Cart\Facades\Cart;
+use Igniter\Cart\Models\CartSettings;
 use Igniter\Cart\Models\Menu;
 use Igniter\Coupons\Models\Coupon;
 use Igniter\Flame\Exception\ApplicationException;
@@ -200,6 +201,30 @@ it('button label returns cart is empty', function(): void {
     Livewire::test(CartBox::class)
         ->call('buttonLabel')
         ->assertReturned(lang('igniter.cart::default.button_order').' · '.currency_format(10));
+});
+
+it('renders a filled cart while tipping is on and the tip condition is off', function(): void {
+    // An earlier test bound the model's save and fetch hooks to its own event dispatcher: bind them again
+    CartSettings::flushEventListeners();
+    CartSettings::clearInternalCache();
+    CartSettings::set('enable_tipping', 1);
+    CartSettings::set('conditions', collect(CartSettings::get('conditions') ?: [])
+        ->map(fn(array $definition): array => array_get($definition, 'name') === 'tip'
+            ? array_merge($definition, ['status' => 0])
+            : $definition)
+        ->all());
+    CartSettings::clearInternalCache();
+    Location::shouldReceive('checkMinimumOrderTotal')->andReturnTrue();
+    Location::shouldReceive('orderTypeIsDelivery')->andReturnFalse();
+
+    $menuItem = Menu::factory()->create();
+    Cart::add(['id' => $menuItem->getKey(), 'name' => 'Test Item', 'price' => 10], 1);
+
+    Livewire::test(CartBox::class)
+        ->assertOk()
+        ->assertSee('Test Item');
+
+    expect(Cart::getCondition('tip'))->toBeNull();
 });
 
 it('disables the checkout button while the cart cannot be checked out', function(): void {

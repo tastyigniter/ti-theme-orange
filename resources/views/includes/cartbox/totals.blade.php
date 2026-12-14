@@ -36,8 +36,9 @@
             </tbody>
         </table>
     </div>
-    @if (!$previewMode && $this->tippingEnabled())
-        @php $tipCondition = $cart->getCondition('tip') @endphp
+    @php $tipCondition = $cart->getCondition('tip') @endphp
+    {{-- The tip condition is only loaded while it is switched on in the cart settings --}}
+    @if (!$previewMode && $this->tippingEnabled() && $tipCondition)
         <div class="border-top border-bottom my-2 pt-2 pb-2">
             <div class="table-responsive">
                 <table class="table table-sm table-borderless mb-0">
