@@ -181,7 +181,7 @@ final class Register extends Component
             $password = $this->activationPassword;
         }
 
-        $customer = $action->activate($this->activationCode, $password);
+        $customer = $action->activate($this->activationCode);
 
         $customer->mailSendRegistration(['account_login_link' => page_url($this->loginPage)]);
 
