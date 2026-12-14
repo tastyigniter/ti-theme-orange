@@ -204,6 +204,20 @@ it('changes the password and logs out with the correct current password', functi
         ->and(Hash::check('new-password', $this->customer->refresh()->password))->toBeTrue();
 });
 
+it('accepts the current password while the default guard is not the customer guard', function(): void {
+    Livewire::actingAs($this->customer, 'igniter-customer');
+    auth()->shouldUse('web');
+
+    Livewire::test(AccountSettings::class)
+        ->set('form.old_password', 'password')
+        ->set('form.password', 'new-password')
+        ->set('form.password_confirmation', 'new-password')
+        ->call('onUpdate')
+        ->assertHasNoErrors();
+
+    expect(Hash::check('new-password', $this->customer->refresh()->password))->toBeTrue();
+});
+
 it('shows the last name error under the last name', function(): void {
     $html = Livewire::actingAs($this->customer, 'igniter-customer')
         ->test(AccountSettings::class)

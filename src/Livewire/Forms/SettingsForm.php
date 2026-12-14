@@ -56,7 +56,8 @@ final class SettingsForm extends Form
             'telephone' => ['string'],
             'email' => ['required', 'email:filter', 'max:96', Rule::unique('customers', 'email')->ignore(Auth::user()->getKey(), 'customer_id')],
             'newsletter' => ['boolean'],
-            'old_password' => ['required_with:password', 'current_password'],
+            // Check against the customer guard, not the application's default guard
+            'old_password' => ['required_with:password', 'current_password:'.config('igniter-auth.guards.web', 'web')],
             'password' => ['nullable', 'required_with:old_password', 'string', 'min:6', 'max:32', 'confirmed'],
             'password_confirmation' => ['string'],
         ];
