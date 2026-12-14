@@ -17,6 +17,11 @@ class Logout extends Controller
             resolve(LogoutCustomer::class)->handle();
         });
 
+        // Asset requests (the combined /_assets/ files) also become the session's previous URL
+        if (str_starts_with((string)parse_url(url()->previous(), PHP_URL_PATH), '/_assets/')) {
+            return Redirect::to(page_url('home'));
+        }
+
         return Redirect::back();
     }
 }

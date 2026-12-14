@@ -140,6 +140,13 @@ it('does not set an intended redirect url when previous url only starts with thi
     'credentials before another host' => ['@evil.test/login'],
 ]);
 
+it('does not set an intended redirect url when previous url is a combined asset', function(): void {
+    Livewire::withHeaders(['referer' => url('/_assets/app.css?v=123')])
+        ->test(Login::class);
+
+    expect(redirect()->getIntendedUrl())->toBeNull();
+});
+
 it('sets an intended redirect url when previous url is on this site', function(): void {
     Livewire::withHeaders(['referer' => url('/menus')])
         ->test(Login::class);
