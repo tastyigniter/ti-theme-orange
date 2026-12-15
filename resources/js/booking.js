@@ -29,12 +29,19 @@
                 down: "fa fa-arrow-down"
             },
             todayHighlight: true,
-            onChange: $.proxy(this.onSelectDatePicker, this)
+            onChange: $.proxy(this.onSelectDatePicker, this),
+            onDayCreate: $.proxy(this.onDayCreate, this)
         }, this.$el.data())
 
         this.$datePicker.flatpickr(options);
 
         this.$dataLocker = this.$datePicker.next('input');
+    }
+
+    // A day that cannot be booked is drawn faded: say so to assistive technology too.
+    Booking.prototype.onDayCreate = function (dObj, dStr, fp, dayElem) {
+        if (dayElem.classList.contains('flatpickr-disabled'))
+            dayElem.setAttribute('aria-disabled', 'true')
     }
 
     Booking.prototype.onSelectDatePicker = function (selectedDates, dateStr) {
