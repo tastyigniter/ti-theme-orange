@@ -18,3 +18,14 @@ it('logs out the user', function(): void {
 
     expect(Auth::check())->toBeFalse();
 });
+
+it('sends the user home instead of back to a combined asset', function(): void {
+    $customer = Customer::factory()->create();
+
+    $this
+        ->withoutMiddleware(CheckInitialSetup::class)
+        ->actingAs($customer)
+        ->withHeaders(['referer' => url('/_assets/app.css?v=123')])
+        ->get(route('igniter.theme.account.logout'))
+        ->assertRedirect(page_url('home'));
+});

@@ -16,6 +16,7 @@
                         <button
                             type="button"
                             data-control="user-position"
+                            aria-label="@lang('igniter.orange::default.button_use_my_location')"
                             class="btn rounded border-0 shadow-none"
                             wire:loading.class="disabled"
                         ><i class="fa fa-location-arrow fs-4 align-bottom"></i> </button>

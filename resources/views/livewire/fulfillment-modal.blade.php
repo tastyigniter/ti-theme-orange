@@ -38,11 +38,23 @@
                                 </div>
                             @endforeach
                         </div>
+                        <x-igniter-orange::forms.error
+                            field="orderType"
+                            id="orderTypeFeedback"
+                            class="text-danger"
+                        />
                         <div id="local-timeslot" class="pb-3">
                             <h6 class="mt-3">@lang('igniter.orange::default.text_pick_time')</h6>
                             <div class="border rounded px-2">
                                 @include('igniter-orange::includes.local.timeslot')
                             </div>
+                            @foreach(['isAsap', 'orderDate', 'orderTime'] as $timeslotField)
+                                <x-igniter-orange::forms.error
+                                    :field="$timeslotField"
+                                    :id="$timeslotField.'Feedback'"
+                                    class="text-danger"
+                                />
+                            @endforeach
                         </div>
                         @unless($hideDeliveryAddress)
                             <div x-cloak x-show="!hideDeliveryAddress" class="pb-3 position-relative">
@@ -73,6 +85,7 @@
                                         <button
                                             type="button"
                                             data-control="user-position"
+                                            aria-label="@lang('igniter.orange::default.button_use_my_location')"
                                             class="btn shadow-none"
                                         ><i class="fa fa-location-arrow fs-5 align-bottom"></i></button>
                                     </div>

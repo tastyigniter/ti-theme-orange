@@ -12,6 +12,7 @@ use Igniter\Local\Models\WorkingHour;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Livewire\Booking;
+use Igniter\Reservation\Classes\BookingManager;
 use Igniter\Reservation\Models\DiningArea;
 use Igniter\Reservation\Models\DiningTable;
 use Igniter\Reservation\Models\Reservation;
@@ -21,6 +22,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Mockery;
 
 beforeEach(function(): void {
     $this->location = LocationModel::factory()->create();
@@ -131,6 +133,21 @@ it('returns reduced timeslots', function(): void {
     expect($component->get('reducedTimeslots'))->toHaveLength($component->get('noOfSlots'));
 });
 
+it('marks the fully booked timeslots', function(): void {
+    $manager = Mockery::mock(BookingManager::class)->makePartial();
+    app()->instance(BookingManager::class, $manager);
+
+    $component = Livewire::test(Booking::class);
+    $firstSlot = $component->get('timeslots')->values()->first();
+    $fullyBooked = make_carbon($component->get('date'))->setTimeFromTimeString($firstSlot->format('H:i'))->toDateTimeString();
+    $manager->shouldReceive('isTimeslotsFullyBookedOn')->andReturn([$fullyBooked]);
+
+    $reduced = Livewire::test(Booking::class)->get('reducedTimeslots');
+
+    expect($reduced->firstWhere('fullyBooked', true)?->dateTime->format('H:i'))->toBe($firstSlot->format('H:i'))
+        ->and($reduced->where('fullyBooked', true))->toHaveCount(1);
+});
+
 it('returns disabled dates', function(): void {
     Location::current()->reloadRelations();
 
@@ -187,6 +204,35 @@ it('completes booking and reset', function(): void {
         ->assertSet('guest', null)
         ->assertSet('date', null)
         ->assertSet('time', null);
+});
+
+it('refuses a booking without a passed captcha when the block switches it on', function(): void {
+    $diningArea = DiningArea::factory()->create(['location_id' => $this->location->getKey()]);
+    DiningTable::factory()->create(['dining_area_id' => $diningArea->getKey(), 'min_capacity' => 2, 'max_capacity' => 6]);
+    app()->instance('recaptcha', new class
+    {
+        public function verifyResponse($response, $clientIp = null): bool
+        {
+            return $response === 'good-token';
+        }
+    });
+
+    $book = fn(string $token) => Livewire::test(Booking::class, ['useCaptcha' => true])
+        ->set('guest', 5)
+        ->set('date', now()->addDays(4)->toDateString())
+        ->set('time', '12:00')
+        ->set('form.firstName', 'John')
+        ->set('form.lastName', 'Doe')
+        ->set('form.email', 'captcha@email.com')
+        ->set('form.telephone', '1234567890')
+        ->set('captchaResponse', $token)
+        ->call('onComplete');
+
+    $book('bad-token')->assertHasErrors(['captchaResponse'])->assertNoRedirect();
+    expect(Reservation::query()->where('email', 'captcha@email.com')->exists())->toBeFalse();
+
+    $book('good-token')->assertHasNoErrors()->assertRedirect();
+    expect(Reservation::query()->where('email', 'captcha@email.com')->exists())->toBeTrue();
 });
 
 it('handles booking validation failure when guest number is not within allowed guest numbers', function(): void {

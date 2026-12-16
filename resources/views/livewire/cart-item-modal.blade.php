@@ -63,6 +63,7 @@
                         <div class="input-group input-group-lg">
                             <button
                                 x-on:click="decrementQuantity()"
+                                aria-label="@lang('igniter.orange::default.button_decrease_quantity')"
                                 class="btn btn-outline-secondary border-2 rounded-circle p-0"
                                 type="button"
                                 style="width:44px;height:44px;"
@@ -81,6 +82,7 @@
                             >
                             <button
                                 x-on:click="incrementQuantity()"
+                                aria-label="@lang('igniter.orange::default.button_increase_quantity')"
                                 class="btn btn-outline-secondary border-2 rounded-circle p-0"
                                 type="button"
                                 style="width:44px;height:44px;"

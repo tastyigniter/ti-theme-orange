@@ -156,6 +156,11 @@ final class Login extends Component
             return null;
         }
 
+        // Asset requests (the combined /_assets/ files) also become the session's previous URL
+        if (str_starts_with((string)parse_url($previousUrl, PHP_URL_PATH), '/_assets/')) {
+            return null;
+        }
+
         return $previousUrl;
     }
 }

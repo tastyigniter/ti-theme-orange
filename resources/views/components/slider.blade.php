@@ -12,6 +12,7 @@
                         class="{{ $loop->first ? 'active' : '' }}"
                         data-bs-target="#slider-{{ $code }}"
                         data-bs-slide-to="{{ $loop->index }}"
+                        aria-label="{{ sprintf(lang('igniter.orange::default.button_go_to_slide'), $loop->iteration) }}"
                     ></button>
                 @endforeach
             </div>

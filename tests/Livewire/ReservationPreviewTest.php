@@ -51,6 +51,8 @@ it('cancels reservation', function(): void {
     ]);
 
     Livewire::test(ReservationPreview::class, ['hash' => $this->reservation->hash])
+        ->assertSet('showCancelButton', true)
         ->call('onCancel')
-        ->assertHasNoErrors();
+        ->assertHasNoErrors()
+        ->assertSet('showCancelButton', false);
 });

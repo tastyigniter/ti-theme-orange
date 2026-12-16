@@ -113,9 +113,12 @@ final class LeaveReview extends Component
             'comment' => lang('igniter.local::default.review.alert_expired_login'),
         ]));
 
-        throw_unless(ReviewSettings::allowReviews(), ValidationException::withMessages([
-            'comment' => lang('igniter.local::default.review.alert_review_disabled'),
-        ]));
+        // The form is hidden once reviews are off, taking any field error with it: tell the customer with a toast
+        if (!ReviewSettings::allowReviews()) {
+            flash()->warning(lang('igniter.local::default.review.alert_review_disabled'))->now();
+
+            return;
+        }
 
         throw_unless($reviewable = $this->getReviewable(), ValidationException::withMessages([
             'comment' => lang('igniter.local::default.review.alert_review_not_found'),

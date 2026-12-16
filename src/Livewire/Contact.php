@@ -7,6 +7,7 @@ namespace Igniter\Orange\Livewire;
 use Igniter\Frontend\Actions\SendContactMail;
 use Igniter\Local\Models\Location;
 use Igniter\Main\Traits\ConfigurableComponent;
+use Igniter\Orange\Livewire\Concerns\UsesCaptcha;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
@@ -15,6 +16,7 @@ use Livewire\Component;
 final class Contact extends Component
 {
     use ConfigurableComponent;
+    use UsesCaptcha;
 
     #[Validate('required|max:128', as: 'igniter.orange::default.contact.text_select_subject')]
     public ?string $subject = null;
@@ -50,6 +52,11 @@ final class Contact extends Component
         ];
     }
 
+    public function defineProperties(): array
+    {
+        return $this->captchaProperties();
+    }
+
     public function render(): View
     {
         return view('igniter-orange::livewire.contact', [
@@ -60,6 +67,7 @@ final class Contact extends Component
     public function onSubmit(): void
     {
         $this->validate();
+        $this->validateCaptcha();
 
         $data = [
             'full_name' => $this->fullName,
@@ -71,7 +79,7 @@ final class Contact extends Component
 
         (new SendContactMail)($data);
 
-        $this->reset();
+        $this->reset(['subject', 'email', 'fullName', 'telephone', 'comment']);
 
         $this->message = lang('igniter.orange::default.contact.alert_contact_sent');
     }

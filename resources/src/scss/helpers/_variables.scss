@@ -10,9 +10,10 @@ $gray-800: #343a40 !default;
 $gray-900: #212529 !default;
 $black: #000 !default;
 
-$primary: #FF4900 !default;
+// Defaults darkened to meet WCAG AA text contrast (4.5:1) on white and light grey
+$primary: #CE3B00 !default;
 $secondary: $gray-600 !default;
-$success: #28A745 !default;
+$success: #1F8135 !default;
 $info: #17A2B8 !default;
 $warning: #FFC107 !default;
 $danger: #DC3545 !default;

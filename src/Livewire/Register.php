@@ -7,6 +7,7 @@ namespace Igniter\Orange\Livewire;
 use Igniter\Flame\Exception\ApplicationException;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
+use Igniter\Orange\Livewire\Concerns\UsesCaptcha;
 use Igniter\Orange\Livewire\Forms\RegisterForm;
 use Igniter\User\Actions\RegisterCustomer;
 use Illuminate\Contracts\View\View;
@@ -17,12 +18,22 @@ use Livewire\Component;
 final class Register extends Component
 {
     use ConfigurableComponent;
+    use UsesCaptcha;
     use UsesPage;
 
     public RegisterForm $form;
 
     #[Url(as: 'code')]
     public string $activationCode = '';
+
+    /**
+     * The account password, asked for when the verification link is opened
+     * outside the browser that registered the account.
+     */
+    public string $activationPassword = '';
+
+    #[Locked]
+    public bool $activationRequiresPassword = false;
 
     #[Locked]
     public string $activationPage = 'account.register';
@@ -85,7 +96,7 @@ final class Register extends Component
                 'options' => self::getThemePageOptions(...),
                 'validationRule' => 'required|regex:/^[a-z0-9\-_\.]+$/i',
             ],
-        ];
+        ] + $this->captchaProperties();
     }
 
     public function render(): View
@@ -98,8 +109,21 @@ final class Register extends Component
         $this->registrationAllowed = $this->registrationIsAllowed();
         $this->requireRegistrationTerms = $this->registrationTermsAreRequired();
 
-        if ($this->activationCode !== '') {
-            $this->onActivate();
+        if ($this->activationCode === '') {
+            return;
+        }
+
+        // Anyone can register with someone else's email address, so a link opened
+        // in another browser only verifies once the account password is entered.
+        $this->activationRequiresPassword = resolve(RegisterCustomer::class)->requiresPasswordToActivate($this->activationCode);
+
+        if (!$this->activationRequiresPassword) {
+            // An unknown or used link leaves the customer on the register page with the reason
+            try {
+                $this->onActivate();
+            } catch (ApplicationException $ex) {
+                flash()->error($ex->getMessage())->now();
+            }
         }
     }
 
@@ -109,6 +133,7 @@ final class Register extends Component
             new ApplicationException(lang('igniter.user::default.login.alert_registration_disabled')));
 
         $this->form->validate();
+        $this->validateCaptcha();
 
         $action = resolve(RegisterCustomer::class);
         $customer = $action->handle($this->form->except(['password_confirm', 'terms']));
@@ -147,7 +172,19 @@ final class Register extends Component
         ]);
 
         $action = resolve(RegisterCustomer::class);
-        $customer = $action->activate($this->activationCode);
+
+        $password = null;
+        if ($action->requiresPasswordToActivate($this->activationCode)) {
+            $this->activationRequiresPassword = true;
+            $this->validate([
+                'activationPassword' => ['required', 'string', 'max:255'],
+            ], [], [
+                'activationPassword' => lang('igniter.user::default.login.label_password'),
+            ]);
+            $password = $this->activationPassword;
+        }
+
+        $customer = $action->activate($this->activationCode, $password);
 
         $customer->mailSendRegistration(['account_login_link' => page_url($this->loginPage)]);
 

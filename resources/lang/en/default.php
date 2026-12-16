@@ -51,6 +51,8 @@ return [
     'text_no_delivery_address' => 'No delivery address provided',
     'text_register' => "Register <small>It's easy and always will be.</small>",
     'text_forgot' => 'Forgot password?',
+    'text_verify_email' => 'Verify your email address',
+    'text_verify_email_password' => 'Enter your account password to finish verifying your email address. If you did not create this account or do not know its password, reset the password instead.',
     'text_please_wait_info' => 'Reserving your table. Please wait...',
 
     'menu_menu' => 'View Menu',
@@ -98,6 +100,9 @@ return [
     'component_booking_desc' => 'Displays a form to book a reservation',
     'component_captcha_title' => 'reCaptcha',
     'component_captcha_desc' => 'Displays a reCaptcha form field',
+    'label_use_captcha' => 'Protect the form with reCAPTCHA',
+    'help_use_captcha' => 'Visitors must pass the reCAPTCHA check to submit the form. Set the keys in the reCaptcha Settings first.',
+    'label_captcha' => 'reCAPTCHA',
     'component_cartbox_title' => 'Cart Box',
     'component_cartbox_desc' => 'Displays the cart contents',
     'component_cart_item_modal_title' => 'Cart Item Modal',
@@ -150,6 +155,7 @@ return [
     'button_more_reviews' => 'Click to see more reviews',
     'button_view_cart' => 'View Cart',
     'button_register' => 'Register',
+    'button_verify_email' => 'Verify email',
     'button_show_more_options' => 'Show more',
     'button_show_less_options' => 'Show less',
 
@@ -157,9 +163,11 @@ return [
     'help_security_redirect_page' => 'Page to redirect guests or customers to when this page requires a logged-in customer or guest',
 
     'alert_preview_mode' => 'Action not allowed in preview mode',
+    'alert_error_generic' => 'Something went wrong. Please try again.',
     'alert_saved_address_not_found' => 'Selected address not found',
     'alert_reservation_process_failed' => 'Unable to process your reservation at this time. Please try again in a moment.',
     'alert_reorder_unavailable' => 'This order can no longer be reordered. No longer available: %s.',
+    'alert_reorder_partial' => 'Some items could not be added to your cart. No longer available: %s.',
 
     'error_telephone_required' => 'Telephone number is required',
     'error_telephone_invalid' => 'Telephone number is invalid',
@@ -207,8 +215,18 @@ return [
         'alert_contact_sent' => 'Message Sent successfully, we will get back to you shortly!',
     ],
 
+    'button_use_my_location' => 'Use my location',
+    'button_go_to_slide' => 'Go to slide %s',
+    'button_add_menu_item' => 'Add %s',
+    'button_remove' => 'Remove',
+    'button_apply_coupon' => 'Apply coupon',
+    'button_decrease_quantity' => 'Decrease quantity',
+    'button_increase_quantity' => 'Increase quantity',
+    'button_search' => 'Search',
+
     'newsletter' => [
         'text_subscribe' => 'Subscribe to our newsletter',
+        'button_subscribe' => 'Subscribe',
 
         'label_email' => 'Email',
 

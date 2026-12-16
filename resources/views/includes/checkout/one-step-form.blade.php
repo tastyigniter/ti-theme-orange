@@ -20,13 +20,16 @@
         ])
     </div>
 
-    @include('igniter-orange::includes.checkout.tab-fields', [
-        'fields' => $this->formTabFields('payments'),
-    ])
+    {{-- These rows have no padded wrapper: keep their gutters from widening the page on phones --}}
+    <div class="overflow-hidden">
+        @include('igniter-orange::includes.checkout.tab-fields', [
+            'fields' => $this->formTabFields('payments'),
+        ])
 
-    @include('igniter-orange::includes.checkout.tab-fields', [
-        'fields' => $this->formTabFields('terms'),
-    ])
+        @include('igniter-orange::includes.checkout.tab-fields', [
+            'fields' => $this->formTabFields('terms'),
+        ])
+    </div>
 
     <div class="p-3">
         <button

@@ -13,6 +13,7 @@
                     type="submit"
                     class="btn btn btn-secondary rounded ms-2"
                     data-replace-loading="fa fa-spinner fa-spin"
+                    aria-label="@lang('igniter.orange::default.button_apply_coupon')"
                 ><i class="fa fa-check"></i></button>
             </div>
         </div>

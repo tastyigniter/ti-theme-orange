@@ -2,5 +2,6 @@
 <button
     @class(['checkout-btn btn btn-primary w-100 btn-lg', 'btn-secondary disabled' => $locationIsClosed])
     wire:loading.class="disabled"
+    @disabled($locationIsClosed)
     wire:click="onProceedToCheckout({{ $this->getLocationId() }})"
 >{{ $this->buttonLabel($checkout ?? null) }}</button>

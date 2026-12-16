@@ -191,6 +191,14 @@ final class Checkout extends Component
 
     public function mount()
     {
+        // With no location open for orders there is no order to check out
+        if (!Location::current()) {
+            flash()->error(lang('igniter.local::default.alert_location_required'));
+            $this->skipRender();
+
+            return $this->redirect(page_url('home'));
+        }
+
         if (!is_null($order = $this->isOrderMarkedAsProcessed())) {
             return $this->redirect($order->getUrl($this->successPage));
         }
@@ -218,7 +226,11 @@ final class Checkout extends Component
     {
         $this->orderManager = resolve(OrderManager::class);
         $this->cartManager = resolve(CartManager::class);
-        $this->initForm();
+
+        // The form is built from the order, which needs a location: mount() sends the customer home without one
+        if (Location::current()) {
+            $this->initForm();
+        }
     }
 
     #[Computed]
@@ -383,14 +395,15 @@ final class Checkout extends Component
             }
 
             if ($this->cartManager->deliveryChargeIsUnavailable()) {
-                return true;
+                throw new ApplicationException(lang('igniter.local::default.alert_delivery_area_unavailable'));
             }
 
             Event::dispatch('igniter.orange.checkCheckoutSecurity');
 
             return null;
         } catch (Exception $ex) {
-            flash()->warning($ex->getMessage())->now();
+            // Every caller redirects to the menu page, so keep the message for that request
+            flash()->warning($ex->getMessage());
 
             return true;
         }
