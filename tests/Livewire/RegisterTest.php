@@ -73,6 +73,7 @@ it('shows why an unknown activation link failed instead of an error page', funct
 
 it('activates previously registered account on mount', function(): void {
     Mail::fake();
+    setting()->set(['registration_email' => ['customer', 'admin'], 'site_email' => 'admin@example.com', 'site_name' => 'Site']);
 
     $customer = Customer::factory()->create([
         'is_activated' => 0,
@@ -84,10 +85,8 @@ it('activates previously registered account on mount', function(): void {
 
     Livewire::test(Register::class, ['activationCode' => $customer->generateEmailVerificationCode()]);
 
-    Mail::assertQueued(AnonymousTemplateMailable::class, fn($mail): bool => in_array($mail->getTemplateCode(), [
-        'igniter.user::mail.registration',
-        'igniter.user::mail.registration_alert',
-    ]));
+    Mail::assertQueued(AnonymousTemplateMailable::class, fn($mail): bool => $mail->getTemplateCode() === 'igniter.user::mail.registration_alert');
+    Mail::assertNotQueued(AnonymousTemplateMailable::class, fn($mail): bool => $mail->getTemplateCode() === 'igniter.user::mail.registration');
     expect($customer->fresh()->hasVerifiedEmail())->toBeTrue()
         ->and(Auth::customer())->toBeNull()
         ->and(flash()->messages()->first()->message)->toBe(lang('igniter.user::default.login.alert_account_pending_approval'));
