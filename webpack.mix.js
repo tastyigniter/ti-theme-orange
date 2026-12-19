@@ -1,8 +1,40 @@
-let mix = require('laravel-mix');
+const fs = require('fs');
+const path = require('path');
+const mix = require('laravel-mix');
 const src = 'resources/src';
-const dist = 'public';
+const themeCode = 'igniter-orange';
+const themeRoot = __dirname;
 
-mix.setPublicPath('./public').options({
+/** The TastyIgniter site this theme is installed in, found by walking up to its artisan file. */
+function findSiteRoot(from) {
+    for (let dir = path.dirname(from); dir !== path.dirname(dir); dir = path.dirname(dir)) {
+        if (fs.existsSync(path.join(dir, 'artisan'))) {
+            return dir;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Where the compiled assets go. CI (or BUILD_TO_PUBLIC=1) writes the theme's own public
+ * folder, which is committed and published with the theme. Local builds write straight to
+ * the site's public/vendor/<theme> folder that the theme loads from, so public/ stays as CI
+ * left it; outside a site they go to dist/.
+ */
+function resolveOutDir() {
+    if (process.env.CI || process.env.BUILD_TO_PUBLIC) {
+        return path.join(themeRoot, 'public');
+    }
+
+    const site = findSiteRoot(themeRoot);
+
+    return site ? path.join(site, 'public/vendor', themeCode) : path.join(themeRoot, 'dist');
+}
+
+const dist = path.relative(themeRoot, resolveOutDir()) || '.';
+
+mix.setPublicPath(dist).options({
     processCssUrls: false,
 })
 
