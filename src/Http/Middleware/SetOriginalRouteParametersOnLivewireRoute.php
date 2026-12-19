@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igniter\Orange\Http\Middleware;
 
 use Closure;
+use Igniter\Flame\Support\Facades\Igniter;
 use Illuminate\Http\Request;
 use Livewire\Livewire;
 
@@ -12,7 +13,7 @@ class SetOriginalRouteParametersOnLivewireRoute
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!$request->route()) {
+        if (Igniter::runningInAdmin() || !$request->route()) {
             return $next($request);
         }
 

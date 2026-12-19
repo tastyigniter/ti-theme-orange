@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Igniter\Orange\Tests\Http\Middleware;
 
+use Igniter\Flame\Support\Facades\Igniter;
 use Igniter\Orange\Http\Middleware\SetOriginalRouteParametersOnLivewireRoute;
 use Illuminate\Routing\Route;
 use Livewire\Livewire;
@@ -51,4 +52,17 @@ it('does not set parameters when route is null', function(): void {
     $response = $middleware->handle($request, $next);
 
     expect($response)->toBe($request);
+});
+
+it('skips admin requests', function(): void {
+    Igniter::partialMock()->shouldReceive('runningInAdmin')->andReturnTrue();
+    $request = request();
+    $route = new Route(['GET'], '/', []);
+    $request->setRouteResolver(fn(): Route => $route);
+    Livewire::shouldReceive('isLivewireRequest')->never();
+
+    $middleware = new SetOriginalRouteParametersOnLivewireRoute;
+    $next = fn($req) => $req;
+
+    expect($middleware->handle($request, $next))->toBe($request);
 });

@@ -6,14 +6,20 @@ namespace Igniter\Orange\Tests;
 
 use Igniter\Admin\Classes\AdminController;
 use Igniter\Admin\Widgets\Form;
+use Igniter\Flame\Support\Facades\Igniter;
+use Igniter\Main\Classes\MainController;
 use Igniter\Main\Classes\ThemeManager;
 use Igniter\Main\Http\Middleware\CheckInitialSetup;
 use Igniter\Main\Models\Theme;
 use Igniter\Main\Template\Page;
 use Igniter\Orange\Actions\EnsureUniqueProcess;
+use Igniter\Orange\Http\Middleware\SetOriginalRouteParametersOnLivewireRoute;
 use Igniter\Orange\ServiceProvider;
 use Igniter\User\Models\Customer;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Route;
+use ReflectionMethod;
+use ReflectionProperty;
 use stdClass;
 
 it('registers support for flash messages', function(): void {
@@ -23,6 +29,20 @@ it('registers support for flash messages', function(): void {
     $serviceProvider = new ServiceProvider($app);
 
     $serviceProvider->register();
+});
+
+it('adds the livewire route middleware and page security when booted in admin', function(): void {
+    Igniter::partialMock()->shouldReceive('runningInAdmin')->andReturnTrue();
+    $mainControllerCallbacks = fn(): int => count((new ReflectionProperty(MainController::class, 'extendableCallbacks'))->getValue()[MainController::class] ?? []);
+    $before = $mainControllerCallbacks();
+    Route::middlewareGroup('igniter', []);
+
+    $serviceProvider = new ServiceProvider(app());
+    $serviceProvider->register();
+    (new ReflectionMethod(ServiceProvider::class, 'configurePageAuthentication'))->invoke($serviceProvider);
+
+    expect(Route::getMiddlewareGroups()['igniter'])->toContain(SetOriginalRouteParametersOnLivewireRoute::class)
+        ->and($mainControllerCallbacks())->toBe($before + 1);
 });
 
 it('redirects unauthorised user when page requires authentication', function(): void {
