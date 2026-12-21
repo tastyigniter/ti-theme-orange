@@ -10,6 +10,7 @@ use Igniter\Local\Models\Location as LocationModel;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\View\Components\CategoryList;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 
 it('initializes category list component correctly', function(): void {
@@ -87,4 +88,46 @@ it('returns null when no category is selected', function(): void {
     $selectedCategory = $component->render()['selectedCategory'];
 
     expect($selectedCategory)->toBeNull();
+});
+
+/** Starts a new request for the menus page, as a long-running worker such as Octane serves it. */
+function requestMenusPage(string $categorySlug = ''): void
+{
+    $request = Request::create('/local/menus/'.$categorySlug);
+    $route = new Route('GET', 'local/menus/{category?}', []);
+    $route->bind($request);
+    $route->setParameter('category', $categorySlug);
+    $request->setRouteResolver(fn(): Route => $route);
+
+    app()->instance('request', $request);
+}
+
+it("lists each request's location's own categories", function(): void {
+    $firstLocation = LocationModel::factory()->create();
+    $secondLocation = LocationModel::factory()->create();
+    $firstCategory = Category::factory()->create(['status' => true]);
+    $firstCategory->locations()->attach($firstLocation);
+    $secondCategory = Category::factory()->create(['status' => true]);
+    $secondCategory->locations()->attach($secondLocation);
+
+    requestMenusPage();
+    Location::setModel($firstLocation);
+    $categories = (new CategoryList)->render()['categories'];
+    expect($categories->modelKeys())->toContain($firstCategory->getKey())->not->toContain($secondCategory->getKey());
+
+    requestMenusPage();
+    Location::setModel($secondLocation);
+    $categories = (new CategoryList)->render()['categories'];
+    expect($categories->modelKeys())->toContain($secondCategory->getKey())->not->toContain($firstCategory->getKey());
+});
+
+it("selects each request's own category", function(): void {
+    $firstCategory = Category::factory()->create(['status' => true, 'permalink_slug' => 'first-category']);
+    $secondCategory = Category::factory()->create(['status' => true, 'permalink_slug' => 'second-category']);
+
+    requestMenusPage('first-category');
+    expect((new CategoryList)->render()['selectedCategory']->getKey())->toBe($firstCategory->getKey());
+
+    requestMenusPage('second-category');
+    expect((new CategoryList)->render()['selectedCategory']->getKey())->toBe($secondCategory->getKey());
 });
