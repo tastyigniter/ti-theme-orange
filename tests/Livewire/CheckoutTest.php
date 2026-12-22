@@ -885,3 +885,15 @@ it('does not change the payment method of a paid order', function(): void {
 
     expect($order->fresh()->payment)->toBe('stripe');
 });
+
+it('keeps an order that is paid while a payment method is chosen', function(): void {
+    setupCheckout();
+    $order = Order::factory()->create(['payment' => 'stripe', 'order_total' => 200, 'processed' => 0]);
+    Order::whereKey($order->getKey())->update(['processed' => 1]);
+
+    (fn() => $this->saveOrderPayment($order, 'cod'))->call(new Checkout);
+
+    expect($order->fresh())
+        ->payment->toBe('stripe')
+        ->and((float)$order->fresh()->order_total)->toBe(200.0);
+});
