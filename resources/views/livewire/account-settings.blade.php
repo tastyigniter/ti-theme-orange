@@ -51,7 +51,7 @@
                                 id="email"
                                 class="form-control"
                                 type="email"
-                                placeholder="@lang('igniter.user::default.settings.label_email')"
+                                placeholder="{{ __('igniter.user::default.settings.label_email') }}"
                             />
                             <label for="email">@lang('igniter.user::default.settings.label_email')</label>
                         </div>
@@ -104,7 +104,7 @@
                                 class="form-control"
                                 wire:model="form.password"
                                 id="password"
-                                placeholder="@lang('igniter.user::default.settings.label_password')"
+                                placeholder="{{ __('igniter.user::default.settings.label_password') }}"
                             >
                             <label for="password" class="form-check-label">
                                 @lang('igniter.user::default.settings.label_password')

@@ -27,7 +27,7 @@
                                     >
                                         <option>@lang('igniter.orange::default.contact.text_select_subject')</option>
                                         @foreach ($subjects as $subject)
-                                            <option value="@lang($subject)">@lang($subject)</option>
+                                            <option value="{{ __($subject) }}">@lang($subject)</option>
                                         @endforeach
                                     </select>
                                     <label

@@ -10,7 +10,7 @@
             wire:model.live.debounce="menuSearchTerm"
             type="search"
             class="bg-white form-control py-2 border-0 shadow-none rounded"
-            placeholder="@lang('igniter.local::default.label_menu_search')"
+            placeholder="{{ __('igniter.local::default.label_menu_search') }}"
             autocomplete="off"
         >
         @if (strlen($menuSearchTerm))
