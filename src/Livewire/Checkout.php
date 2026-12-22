@@ -22,6 +22,7 @@ use Igniter\User\Facades\Auth;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -334,6 +335,13 @@ final class Checkout extends Component
             'fields.payment' => lang('igniter.cart::default.checkout.error_invalid_payment'),
         ]));
 
+        // An order that is already paid keeps its payment method and total
+        if (!is_null($order = $this->isOrderMarkedAsProcessed())) {
+            $this->redirect($order->getUrl($this->successPage));
+
+            return;
+        }
+
         $this->fields['payment'] = $code;
         $this->checkoutForm->getField('payment')->value = $code;
         $this->orderManager->applyCurrentPaymentFee($payment->code);
@@ -341,13 +349,29 @@ final class Checkout extends Component
         $cartTotal = $this->cartManager->getCart()->total();
 
         if ($this->order->payment !== $code || $this->order->order_total !== $cartTotal) {
-            $this->order->updateQuietly([
-                'payment' => $code,
-                'order_total' => $cartTotal,
-            ]);
+            $this->saveOrderPayment($this->order, $code);
         }
 
         $this->order = null;
+    }
+
+    /**
+     * The gateway charges the order total, so the total is only saved together with the
+     * items it was calculated from: the cart may have changed since the order was saved.
+     */
+    protected function saveOrderPayment(Order $order, string $code): void
+    {
+        DB::transaction(function() use ($order, $code): void {
+            // Paid in the meantime, such as by a gateway webhook
+            if (Order::whereKey($order->getKey())->lockForUpdate()->value('processed')) {
+                return;
+            }
+
+            $order->releaseStockReservation();
+            $order->updateQuietly(['payment' => $code]);
+            $order->addOrderMenus($this->cartManager->getCart()->content()->all());
+            $order->addOrderTotals($this->orderManager->getCartTotals());
+        }, 3);
     }
 
     #[On('checkout::delete-payment-profile')]

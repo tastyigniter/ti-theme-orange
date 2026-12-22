@@ -4,27 +4,15 @@ declare(strict_types=1);
 
 namespace Igniter\Orange\Tests;
 
-use Closure;
-use Igniter\Flame\Database\Model;
 use Igniter\Main\Classes\ThemeManager;
 use Igniter\Main\Events\ThemeGetActiveEvent;
 use Igniter\Orange\ServiceProvider;
-use Igniter\System\Actions\SettingsModel;
 use Illuminate\Foundation\Application;
 use Override;
 use Spatie\GoogleFonts\GoogleFontsServiceProvider;
 
 abstract class TestCase extends \SamPoyigi\Testbench\TestCase
 {
-    #[Override]
-    protected function setUp(): void
-    {
-        Closure::bind(static fn(): array => Model::$eventsBooted = [], null, Model::class)();
-        SettingsModel::clearInternalCache();
-
-        parent::setUp();
-    }
-
     #[Override]
     protected function getPackageProviders($app)
     {

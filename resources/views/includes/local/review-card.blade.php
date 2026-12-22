@@ -9,7 +9,7 @@
                     {{ $review->author }}
                     @if($review->customer?->address)
                         @lang('igniter.local::default.text_from')
-                        <cite title="@lang('igniter.local::default.text_source')">
+                        <cite title="{{ __('igniter.local::default.text_source') }}">
                             {{ $review->customer?->address ? $review->customer->address->city : '' }}
                         </cite>
                     @endif

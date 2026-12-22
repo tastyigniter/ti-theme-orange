@@ -9,7 +9,7 @@
                     type="email"
                     class="form-control input-lg"
                     wire:model="form.email"
-                    placeholder="@lang('igniter.user::default.settings.label_email')"
+                    placeholder="{{ __('igniter.user::default.settings.label_email') }}"
                     required
                 />
                 <span class="input-group-text">@</span>
@@ -31,7 +31,7 @@
                     type="password"
                     wire:model="form.password"
                     class="form-control input-lg"
-                    placeholder="@lang('igniter.user::default.login.label_password')"
+                    placeholder="{{ __('igniter.user::default.login.label_password') }}"
                     required
                 />
                 <span class="input-group-text"><i class="fa fa-lock"></i></span>

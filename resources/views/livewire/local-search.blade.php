@@ -16,7 +16,7 @@
                         <button
                             type="button"
                             data-control="user-position"
-                            aria-label="@lang('igniter.orange::default.button_use_my_location')"
+                            aria-label="{{ __('igniter.orange::default.button_use_my_location') }}"
                             class="btn rounded border-0 shadow-none"
                             wire:loading.class="disabled"
                         ><i class="fa fa-location-arrow fs-4 align-bottom"></i> </button>
@@ -29,7 +29,7 @@
                             type="text"
                             id="search-query"
                             class="bg-white form-control shadow-none border-none"
-                            placeholder="@lang('igniter.local::default.label_search_query')"
+                            placeholder="{{ __('igniter.local::default.label_search_query') }}"
                         />
                         <button
                             type="submit"

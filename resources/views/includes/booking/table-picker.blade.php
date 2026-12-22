@@ -46,7 +46,7 @@
                     @endforeach
                 </fieldset>
             @endif
-            <div class="btn-group" role="group" aria-label="@lang('igniter.orange::default.booking.text_table_heading')">
+            <div class="btn-group" role="group" aria-label="{{ __('igniter.orange::default.booking.text_table_heading') }}">
                 <button
                     type="button"
                     class="btn btn-outline-primary"

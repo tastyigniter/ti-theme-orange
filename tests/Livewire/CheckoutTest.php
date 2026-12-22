@@ -848,3 +848,52 @@ it('onConfirm does not save a value submitted for a hidden field', function(): v
 
     expect($order->refresh()->comment)->toBeNull();
 });
+
+it('saves the order items with the total when choosing a payment method', function(): void {
+    Event::fake(['igniter.orange.validateCheckout']);
+    $checkout = setupCheckout();
+    LocationFacade::updateOrderType(Location::COLLECTION);
+    Cart::update($checkout->cartItem->rowId, 20);
+    $orderManager = resolve(OrderManager::class);
+    $orderManager->setCurrentPaymentCode('stripe');
+    $order = $orderManager->saveOrder($orderManager->getOrder(), ['payment' => 'stripe']);
+    $orderManager->setCurrentOrderId($order->getKey());
+    expect((float)$order->fresh()->order_total)->toBe(200.0);
+
+    Cart::update($checkout->cartItem->rowId, 1);
+    Livewire::test(Checkout::class)->dispatch('checkout::choose-payment', code: 'cod');
+
+    expect($order->fresh())
+        ->payment->toBe('cod')
+        ->and((float)$order->fresh()->order_total)->toBe(10.0)
+        ->and((int)$order->menus()->sum('quantity'))->toBe(1)
+        ->and((float)$order->totals()->firstWhere('code', 'total')->value)->toBe(10.0);
+});
+
+it('does not change the payment method of a paid order', function(): void {
+    Event::fake(['igniter.orange.validateCheckout']);
+    setupCheckout();
+    LocationFacade::updateOrderType(Location::COLLECTION);
+    $orderManager = resolve(OrderManager::class);
+    $orderManager->setCurrentPaymentCode('stripe');
+    $order = $orderManager->saveOrder($orderManager->getOrder(), ['payment' => 'stripe']);
+    $orderManager->setCurrentOrderId($order->getKey());
+
+    $component = Livewire::test(Checkout::class);
+    Order::whereKey($order->getKey())->update(['processed' => 1, 'status_id' => 1]);
+    $component->dispatch('checkout::choose-payment', code: 'cod')->assertRedirect();
+
+    expect($order->fresh()->payment)->toBe('stripe');
+});
+
+it('keeps an order that is paid while a payment method is chosen', function(): void {
+    setupCheckout();
+    $order = Order::factory()->create(['payment' => 'stripe', 'order_total' => 200, 'processed' => 0]);
+    Order::whereKey($order->getKey())->update(['processed' => 1]);
+
+    (fn() => $this->saveOrderPayment($order, 'cod'))->call(new Checkout);
+
+    expect($order->fresh())
+        ->payment->toBe('stripe')
+        ->and((float)$order->fresh()->order_total)->toBe(200.0);
+});

@@ -39,7 +39,7 @@
             class="form-check-label ps-2 w-100"
             for="menuOptionCheck{{ $menuOptionValueId }}"
         >
-            {!! $optionValue->name !!}
+            {{ $optionValue->name }}
             @if ($optionValue->price > 0 || !$hideZeroOptionPrices)
                 <span class="float-end fw-light" x-text="priceLabel({{ $menuOptionValueId }}, 1, {{ $optionValue->price }})"></span>
             @endif

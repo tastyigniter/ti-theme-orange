@@ -16,7 +16,7 @@
             <button
                 class="btn btn-outline-secondary btn-sm lh-sm p-0 border-2 rounded-circle"
                 x-on:click="(optionQuantity = Math.max(0, optionQuantity-1))"
-                aria-label="@lang('igniter.orange::default.button_decrease_quantity')"
+                aria-label="{{ __('igniter.orange::default.button_decrease_quantity') }}"
                 type="button"
             ><i class="fa fa-minus fa-fw"></i></button>
             <input
@@ -42,7 +42,7 @@
             <button
                 class="btn btn-outline-secondary btn-sm lh-sm p-0 border-2 rounded-circle"
                 x-on:click="(optionQuantity = Math.max(0, optionQuantity+1))"
-                aria-label="@lang('igniter.orange::default.button_increase_quantity')"
+                aria-label="{{ __('igniter.orange::default.button_increase_quantity') }}"
                 type="button"
             ><i class="fa fa-plus fa-fw"></i></button>
         </div>

@@ -51,7 +51,7 @@
                         name="comment"
                         class="form-control"
                         rows="2"
-                        placeholder="@lang('igniter.cart::default.label_add_comment')"
+                        placeholder="{{ __('igniter.cart::default.label_add_comment') }}"
                     >{{ $cartItem ? $cartItem->comment : null }}</textarea>
                     <x-igniter-orange::forms.error field="comment" class="text-danger"/>
                 </div>
@@ -63,7 +63,7 @@
                         <div class="input-group input-group-lg">
                             <button
                                 x-on:click="decrementQuantity()"
-                                aria-label="@lang('igniter.orange::default.button_decrease_quantity')"
+                                aria-label="{{ __('igniter.orange::default.button_decrease_quantity') }}"
                                 class="btn btn-outline-secondary border-2 rounded-circle p-0"
                                 type="button"
                                 style="width:44px;height:44px;"
@@ -82,7 +82,7 @@
                             >
                             <button
                                 x-on:click="incrementQuantity()"
-                                aria-label="@lang('igniter.orange::default.button_increase_quantity')"
+                                aria-label="{{ __('igniter.orange::default.button_increase_quantity') }}"
                                 class="btn btn-outline-secondary border-2 rounded-circle p-0"
                                 type="button"
                                 style="width:44px;height:44px;"
