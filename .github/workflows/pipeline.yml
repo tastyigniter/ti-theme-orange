@@ -4,10 +4,16 @@ on:
   push:
     branches:
       - 4.x
+      - 5.x
+  pull_request:
+    branches:
+      - 5.x
   workflow_dispatch:
 
 jobs:
   build-assets:
+    # Commits the compiled files, so it needs a branch to push to
+    if: ${{ github.event_name != 'pull_request' }}
     permissions:
       contents: write
     uses: tastyigniter/workflows/.github/workflows/build-assets.yml@main
@@ -15,7 +21,7 @@ jobs:
       ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
   php-tests:
     needs: build-assets
-    if: ${{ always() && needs.build-assets.result == 'success' }}
+    if: ${{ always() && (needs.build-assets.result == 'success' || needs.build-assets.result == 'skipped') }}
     strategy:
       matrix:
         php: [ '8.3', '8.4', '8.5' ]
