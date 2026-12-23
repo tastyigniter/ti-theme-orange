@@ -36,7 +36,7 @@
                 wire:model.change="tipAmount"
                 type="number"
                 class="form-control rounded"
-                placeholder="@lang('igniter.cart::default.text_apply_tip')"
+                placeholder="{{ __('igniter.cart::default.text_apply_tip') }}"
                 step="{{ 1 / (10 ** currency()->getDefault()->decimal_position) }}"
             />
         </div>

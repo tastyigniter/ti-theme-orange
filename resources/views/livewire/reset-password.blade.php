@@ -25,7 +25,7 @@
                         name="password_confirmation"
                         type="password"
                         class="form-control input-lg"
-                        placeholder="@lang('igniter.user::.reset.label_password_confirm')"
+                        placeholder="{{ __('igniter.user::.reset.label_password_confirm') }}"
                     />
                     <label for="password_confirmation">@lang('igniter.user::default.reset.label_password_confirm')</label>
                 </div>

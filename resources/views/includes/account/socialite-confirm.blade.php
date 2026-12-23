@@ -12,7 +12,7 @@
             id="email"
             class="form-control input-lg"
             value="{{ set_value('email') }}"
-            placeholder="@lang('igniter.user::default.reset.label_email')"
+            placeholder="{{ __('igniter.user::default.reset.label_email') }}"
         />
         {!! form_error('email', '<span class="text-danger">', '</span>') !!}
     </div>

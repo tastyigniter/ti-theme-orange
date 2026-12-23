@@ -19,6 +19,7 @@ use Igniter\Local\Models\Location as LocationModel;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\Orange\Livewire\OrderPreview;
+use Igniter\User\Models\Customer;
 use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use ReflectionMethod;
@@ -815,4 +816,23 @@ it('reorders an item without requiring option groups hidden by its conditional c
     $cartManager->cartInstance($this->order->location_id);
 
     expect($cartManager->getCart()->content()->first()->options->pluck('id')->all())->toBe([$mealType->getKey()]);
+});
+
+it('escapes the status comment and item comments', function(): void {
+    $payload = '<img src=x onerror=alert(1)>';
+    $this->order->status->update(['status_comment' => "On its way\n".$payload]);
+    $this->order->menus()->create([
+        'menu_id' => Menu::factory()->create()->getKey(),
+        'name' => 'Burger', 'quantity' => 1, 'price' => 1, 'subtotal' => 1, 'comment' => $payload,
+    ]);
+
+    $customer = Customer::factory()->create();
+    $this->order->customer()->associate($customer)->save();
+
+    $html = Livewire::actingAs($customer, 'igniter-customer')
+        ->test(OrderPreview::class, ['hash' => $this->order->hash])->html();
+
+    expect($html)->not->toContain('<img src=x')
+        ->toContain('On its way<br />')
+        ->and(substr_count($html, e($payload)))->toBe(2);
 });

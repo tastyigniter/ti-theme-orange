@@ -37,7 +37,7 @@
                 @endif
                 @if (!empty($orderItem->comment))
                     <p class="comment text-muted small">
-                        {!! $orderItem->comment !!}
+                        {{ $orderItem->comment }}
                     </p>
                 @endif
             </li>

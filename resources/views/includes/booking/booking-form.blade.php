@@ -7,7 +7,7 @@
                     type="text"
                     id="firstName"
                     @class(['form-control', 'is-invalid' => has_form_error('form.firstName')])
-                    placeholder="@lang('igniter.reservation::default.label_first_name')"
+                    placeholder="{{ __('igniter.reservation::default.label_first_name') }}"
                     aria-describedby="firstNameFeedback"
                     required
                 />
@@ -22,7 +22,7 @@
                     type="text"
                     id="lastName"
                     @class(['form-control', 'is-invalid' => has_form_error('form.lastName')])
-                    placeholder="@lang('igniter.reservation::default.label_last_name')"
+                    placeholder="{{ __('igniter.reservation::default.label_last_name') }}"
                     aria-describedby="lastNameFeedback"
                     required
                 />
@@ -38,7 +38,7 @@
                     id="email"
                     @class(['form-control', 'is-invalid' => has_form_error('form.email')])
                     @if($customer) readonly="readonly" @endif
-                    placeholder="@lang('igniter.reservation::default.label_email')"
+                    placeholder="{{ __('igniter.reservation::default.label_email') }}"
                     aria-describedby="emailFeedback"
                     required
                 />
@@ -63,7 +63,7 @@
                 id="comment"
                 rows="4"
                 @class(['form-control', 'is-invalid' => has_form_error('form.comment')])
-                placeholder="@lang('igniter.reservation::default.label_comment')"
+                placeholder="{{ __('igniter.reservation::default.label_comment') }}"
                 aria-describedby="commentFeedback"
             ></textarea>
             <label for="comment">@lang('igniter.reservation::default.label_comment')</label>

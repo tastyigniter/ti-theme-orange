@@ -26,7 +26,7 @@
         </div>
     </div>
     <h3>{{ $order->status->status_name }}</h3>
-    <p class="lead">{!! $order->status->status_comment !!}</p>
+    <p class="lead">{!! nl2br(e($order->status->status_comment)) !!}</p>
 @else
     <h3>--</h3>
 @endif

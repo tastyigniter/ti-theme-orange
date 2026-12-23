@@ -62,12 +62,12 @@
                         type="search"
                         class="bg-white form-control shadow-none border-none"
                         name="search"
-                        placeholder="@lang('igniter.local::default.text_filter_search')"
+                        placeholder="{{ __('igniter.local::default.text_filter_search') }}"
                     />
                     <button
                         class="btn btn-secondary btn-lg fw-bold ms-lg-3 rounded"
                         type="button"
-                        aria-label="@lang('igniter.orange::default.button_search')"
+                        aria-label="{{ __('igniter.orange::default.button_search') }}"
                     ><i class="fa fa-search"></i></button>
                 </div>
             </div>
@@ -110,12 +110,12 @@
                                 type="text"
                                 id="search-query"
                                 class="bg-white form-control shadow-none border-none"
-                                placeholder="@lang('igniter.local::default.label_search_query')"
+                                placeholder="{{ __('igniter.local::default.label_search_query') }}"
                             />
                             <button
                                 type="button"
                                 data-control="user-position"
-                                aria-label="@lang('igniter.orange::default.button_use_my_location')"
+                                aria-label="{{ __('igniter.orange::default.button_use_my_location') }}"
                                 class="btn shadow-none"
                                 wire:loading.class="disabled"
                             ><i class="fa fa-location-arrow fs-5 align-bottom"></i></button>
