@@ -70,7 +70,7 @@ it('retries and rethrows QueryException after max attempts', function(): void {
 
     DB::shouldReceive('select')
         ->with('SELECT RELEASE_LOCK(?)', [$lockKey])
-        ->times(2);
+        ->times(3);
 
     Log::shouldReceive('error')->times(3);
 
@@ -102,7 +102,7 @@ it('retries when a deadlock (error 1213) occurs and succeeds after', function():
 
     DB::shouldReceive('select')
         ->with('SELECT RELEASE_LOCK(?)', [$lockKey])
-        ->once();
+        ->twice();
     DB::shouldReceive('commit')->once();
     Log::shouldReceive('warning')->once();
 
@@ -136,4 +136,47 @@ it('releases lock and rethrows on generic Throwable', function(): void {
     expect(fn(): mixed => $action->attemptWithLock($lockKey, function(): void {
         throw new Exception('Simulated error');
     }))->toThrow(Exception::class, 'Simulated error');
+});
+
+it('releases the lock only after the changes are committed', function(): void {
+    $steps = [];
+
+    DB::shouldReceive('select')->andReturnUsing(function(string $query) use (&$steps): array {
+        $steps[] = str_contains($query, 'RELEASE_LOCK') ? 'release' : 'acquire';
+
+        return [(object)['acquired' => 1]];
+    });
+    DB::shouldReceive('commit')->once()->andReturnUsing(function() use (&$steps): void {
+        $steps[] = 'commit';
+    });
+
+    (new EnsureUniqueProcess)->attemptWithLock('ordered-lock', function() use (&$steps): void {
+        $steps[] = 'callback';
+    });
+
+    expect($steps)->toBe(['acquire', 'callback', 'commit', 'release']);
+});
+
+it('does not run the callback again when releasing the lock fails', function(): void {
+    $lockKey = 'release-error-lock';
+    $runs = 0;
+
+    DB::shouldReceive('select')
+        ->with('SELECT GET_LOCK(?, ?) as acquired', [$lockKey, 5])
+        ->once()
+        ->andReturn([(object)['acquired' => 1]]);
+    DB::shouldReceive('select')
+        ->with('SELECT RELEASE_LOCK(?)', [$lockKey])
+        ->once()
+        ->andThrow(new QueryException('mysql', 'SELECT RELEASE_LOCK(?)', [$lockKey], new Exception('Connection lost')));
+    DB::shouldReceive('commit')->once();
+    Log::shouldReceive('error')->once();
+
+    $result = (new EnsureUniqueProcess)->retryDelay(0)->attemptWithLock($lockKey, function() use (&$runs): string {
+        $runs++;
+
+        return 'success';
+    });
+
+    expect($result)->toBe('success')->and($runs)->toBe(1);
 });

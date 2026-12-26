@@ -54,8 +54,9 @@ class EnsureUniqueProcess
                 if ($acquired) {
                     $result = $callback();
 
-                    DB::select('SELECT RELEASE_LOCK(?)', [$lockKey]);
+                    // Release after the commit, so the next process sees what this one saved
                     DB::commit();
+                    $this->releaseLock($lockKey);
 
                     return $result;
                 }
@@ -65,6 +66,7 @@ class EnsureUniqueProcess
                 sleep($this->retryDelay);
             } catch (QueryException $ex) {
                 DB::rollBack();
+                $this->releaseLock($lockKey);
 
                 if ($attempt >= $this->maxRetries) {
                     Log::error(sprintf('Failed to acquire lock [%s] on attempt #%s', $lockKey, $this->maxRetries));
@@ -79,12 +81,11 @@ class EnsureUniqueProcess
                 }
 
                 Log::error(sprintf('QueryException during attempt #%s for [%s]: %s', $attempt, $lockKey, $ex->getMessage()));
-                DB::select('SELECT RELEASE_LOCK(?)', [$lockKey]);
                 sleep($this->retryDelay);
             } catch (Throwable $ex) {
                 DB::rollBack();
+                $this->releaseLock($lockKey);
                 Log::error(sprintf('Exception during attempt #%s for [%s]: %s', $attempt, $lockKey, $ex->getMessage()));
-                DB::select('SELECT RELEASE_LOCK(?)', [$lockKey]);
 
                 throw $ex;
             }
@@ -93,5 +94,18 @@ class EnsureUniqueProcess
         Log::error(sprintf('Failed to acquire lock [%s] after %s attempts', $lockKey, $this->maxRetries));
 
         throw new ApplicationException(sprintf('Failed to acquire lock [%s] after %s attempts', $lockKey, $this->maxRetries));
+    }
+
+    /**
+     * The lock belongs to the database connection, which can outlive the request, so it must always be released.
+     * A failure is only logged: the changes may already be saved, and running them again would duplicate them.
+     */
+    protected function releaseLock(string $lockKey): void
+    {
+        try {
+            DB::select('SELECT RELEASE_LOCK(?)', [$lockKey]);
+        } catch (Throwable $ex) {
+            Log::error(sprintf('Failed to release lock [%s]: %s', $lockKey, $ex->getMessage()));
+        }
     }
 }
