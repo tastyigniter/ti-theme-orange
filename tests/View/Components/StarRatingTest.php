@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Igniter\Orange\Tests\View\Components;
 
+use Igniter\Local\Models\ReviewSettings;
 use Igniter\Orange\View\Components\StarRating;
 use Illuminate\Support\Facades\Blade;
 
@@ -36,4 +37,12 @@ it('renders a half star for an average score above four and a half', function():
     expect(substr_count($html, 'class="fa-star fa"'))->toBe(4)
         ->and(substr_count($html, 'class="fa-star-half fa"'))->toBe(1)
         ->and($html)->not->toContain('class="fa-star far"');
+});
+
+it('reads the hints from the review settings for each component', function(): void {
+    expect((new StarRating)->render()->getData()['hints'])->toHaveCount(5);
+
+    ReviewSettings::set('hints', [['value' => 'Bad'], ['value' => 'Good']]);
+
+    expect((new StarRating)->render()->getData()['hints'])->toBe(['Bad', 'Good']);
 });

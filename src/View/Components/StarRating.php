@@ -11,7 +11,7 @@ use Override;
 
 final class StarRating extends Component
 {
-    protected static ?array $hints = null;
+    protected ?array $hints = null;
 
     public function __construct(
         public string $name = '',
@@ -32,6 +32,7 @@ final class StarRating extends Component
 
     protected function getHints()
     {
-        return self::$hints ??= (new ReviewModel)->getRatingOptions();
+        // Kept on the component, not the class, so a long-running worker shows the current settings.
+        return $this->hints ??= (new ReviewModel)->getRatingOptions();
     }
 }

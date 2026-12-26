@@ -121,12 +121,6 @@ parameters:
 			path: src/View/Components/CategoryList.php
 
 		-
-			message: '#^Static property Igniter\\Orange\\View\\Components\\CategoryList\:\:\$selectedCategoryCache \(Igniter\\Cart\\Models\\Category\|null\) does not accept Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/View/Components/CategoryList.php
-
-		-
 			message: '#^Relation ''locations'' is not found in Igniter\\Cart\\Models\\Menu model\.$#'
 			identifier: larastan.relationExistence
 			count: 1

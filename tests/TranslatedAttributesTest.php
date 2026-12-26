@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Igniter\Orange\Tests;
 
+use Igniter\Flame\Translation\Models\Translation;
 use Igniter\Orange\Livewire\Login;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
 
 it('keeps a translation with quotes inside its attribute', function(): void {
-    Lang::setLoaded(['igniter.user' => ['default' => ['en' => [
-        'settings' => ['label_email' => 'Email" autofocus onfocus="alert(1)'],
-    ]]]]);
+    // Saved, not set on the translator: core reloads the translations on every request
+    Translation::create([
+        'locale' => 'en',
+        'namespace' => 'igniter.user',
+        'group' => 'default',
+        'item' => 'settings.label_email',
+        'text' => 'Email" autofocus onfocus="alert(1)',
+    ]);
 
     expect(Livewire::test(Login::class)->html())
         ->not->toContain('onfocus="alert(1)')

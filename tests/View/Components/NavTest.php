@@ -25,6 +25,10 @@ it('renders view with menu items', function(): void {
         'code' => 'main-menu',
         'theme_code' => 'igniter-orange',
     ]);
+    // The controller is made per request, so it has no page from an earlier test.
+    $page = mock(Page::class)->makePartial();
+    $page->shouldReceive('getId')->andReturn('page-id');
+    controller()->runPage($page);
     $menuManager = mock(MenuManager::class);
     $menuManager->shouldReceive('generateReferences')->andReturn(['item1', 'item2']);
     app()->instance(MenuManager::class, $menuManager);

@@ -43,9 +43,9 @@ class ServiceProvider extends \Illuminate\Support\ServiceProvider
             Livewire::componentHook(SupportFlashMessages::class);
         }
 
-        if (!Igniter::runningInAdmin()) {
-            Route::pushMiddlewareToGroup('igniter', SetOriginalRouteParametersOnLivewireRoute::class);
-        }
+        // Always added; the middleware skips admin requests itself, as long-running
+        // workers boot once, without knowing whether later requests are for the admin area.
+        Route::pushMiddlewareToGroup('igniter', SetOriginalRouteParametersOnLivewireRoute::class);
 
         $this->app->singleton(EnsureUniqueProcess::class);
     }
@@ -133,24 +133,24 @@ class ServiceProvider extends \Illuminate\Support\ServiceProvider
 
     protected function configurePageAuthentication(): void
     {
-        if (!Igniter::runningInAdmin()) {
-            MainController::extend(function($controller): void {
-                $controller->bindEvent('page.init', function($page) {
-                    if (!isset($page->security) || $page->security == 'all') {
-                        return;
-                    }
+        // Registered for every request: MainController only serves storefront pages,
+        // and long-running workers boot once, without knowing which area later requests are for.
+        MainController::extend(function($controller): void {
+            $controller->bindEvent('page.init', function($page) {
+                if (!isset($page->security) || $page->security == 'all') {
+                    return;
+                }
 
-                    $isAuthenticated = Auth::check();
-                    if ($page->security == 'customer' && !$isAuthenticated) {
-                        return redirect()->guest(page_url($page->securityRedirectPage ?: 'account.login'));
-                    }
+                $isAuthenticated = Auth::check();
+                if ($page->security == 'customer' && !$isAuthenticated) {
+                    return redirect()->guest(page_url($page->securityRedirectPage ?: 'account.login'));
+                }
 
-                    if ($page->security == 'guest' && $isAuthenticated) {
-                        return redirect()->guest(page_url($page->securityRedirectPage ?: 'home'));
-                    }
-                });
+                if ($page->security == 'guest' && $isAuthenticated) {
+                    return redirect()->guest(page_url($page->securityRedirectPage ?: 'home'));
+                }
             });
-        }
+        });
 
         Event::listen('admin.form.extendFields', function(Form $widget): void {
             if (!isset($widget->data->fileSource)) {

@@ -18,9 +18,14 @@ final class CategoryList extends Component
     use ConfigurableComponent;
     use UsesPage;
 
-    protected static ?Collection $categoriesCache = null;
+    /**
+     * Memoized on the instance, which Blade makes for each render: statics outlived the request in
+     * long-running workers such as Octane and showed the first visitor's location, locale and
+     * selected category to everyone after them.
+     */
+    protected ?Collection $categories = null;
 
-    protected static ?Category $selectedCategoryCache = null;
+    protected ?Category $selectedCategory = null;
 
     public function __construct(
         public string $menusPage = 'local.menus',
@@ -70,8 +75,8 @@ final class CategoryList extends Component
 
     protected function loadCategories()
     {
-        if (!is_null(self::$categoriesCache)) {
-            return self::$categoriesCache;
+        if (!is_null($this->categories)) {
+            return $this->categories;
         }
 
         $location = Location::current();
@@ -94,7 +99,7 @@ final class CategoryList extends Component
             $query->whereHasOrDoesntHaveLocation($location->getKey());
         }
 
-        return self::$categoriesCache = $query->get();
+        return $this->categories = $query->get();
     }
 
     protected function findSelectedCategory()
@@ -103,8 +108,8 @@ final class CategoryList extends Component
             return null;
         }
 
-        if (!is_null(self::$selectedCategoryCache)) {
-            return self::$selectedCategoryCache;
+        if (!is_null($this->selectedCategory)) {
+            return $this->selectedCategory;
         }
 
         $query = Category::query()->whereIsEnabled()->where('permalink_slug', $slug);
@@ -112,6 +117,9 @@ final class CategoryList extends Component
             $query->whereHasOrDoesntHaveLocation($location->getKey());
         }
 
-        return self::$selectedCategoryCache = $query->first();
+        /** @var Category|null $category */
+        $category = $query->first();
+
+        return $this->selectedCategory = $category;
     }
 }
