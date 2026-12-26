@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Sleep;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 it('initialize component correctly', function(): void {
@@ -113,6 +114,66 @@ it('returns the same success when forgot password email is unknown', function():
 
     Mail::assertNothingQueued();
     Sleep::assertSleptTimes(1);
+});
+
+function requestPasswordReset(string $email): Testable
+{
+    return Livewire::test(ResetPassword::class)->set('email', $email)->call('onForgotPassword');
+}
+
+describe('forgot password limit', function(): void {
+    beforeEach(function(): void {
+        Sleep::fake();
+        Mail::fake();
+        $this->freezeTime();
+        $this->throttled = lang('igniter.orange::default.alert_reset_request_throttled');
+        $this->customer = Customer::factory()->create(['email' => 'test@example.com']);
+    });
+
+    it('allows one request a minute for the same email address', function(): void {
+        requestPasswordReset('test@example.com')->assertHasNoErrors();
+        $resetCode = $this->customer->fresh()->reset_code;
+
+        foreach (['test@example.com', 'TEST@example.com'] as $email) {
+            requestPasswordReset($email)->assertHasErrors(['email' => $this->throttled])->assertSet('message', null);
+        }
+
+        // The link in the first email still works
+        expect($this->customer->fresh()->reset_code)->toBe($resetCode);
+        Mail::assertQueuedCount(1);
+
+        $this->travel(ResetPassword::EMAIL_DECAY_SECONDS + 1)->seconds();
+
+        requestPasswordReset('test@example.com')->assertHasNoErrors();
+        Mail::assertQueuedCount(2);
+    });
+
+    it('limits an unknown email address the same way', function(): void {
+        requestPasswordReset('unknown@example.com')->assertHasNoErrors();
+        requestPasswordReset('unknown@example.com')->assertHasErrors(['email' => $this->throttled]);
+    });
+
+    it('allows five requests an hour from one IP address', function(): void {
+        foreach (range(1, ResetPassword::IP_MAX_ATTEMPTS) as $attempt) {
+            requestPasswordReset("user{$attempt}@example.com")->assertHasNoErrors();
+        }
+
+        requestPasswordReset('test@example.com')->assertHasErrors(['email' => $this->throttled]);
+        Mail::assertNothingQueued();
+
+        $this->travel(ResetPassword::IP_DECAY_SECONDS + 1)->seconds();
+
+        requestPasswordReset('test@example.com')->assertHasNoErrors();
+        Mail::assertQueuedCount(1);
+    });
+
+    it('does not count refused requests towards the IP address limit', function(): void {
+        foreach (range(1, ResetPassword::IP_MAX_ATTEMPTS + 1) as $ignored) {
+            requestPasswordReset('test@example.com');
+        }
+
+        requestPasswordReset('other@example.com')->assertHasNoErrors();
+    });
 });
 
 it('handles reset password', function(): void {

@@ -164,6 +164,7 @@ return [
 
     'alert_preview_mode' => 'Action not allowed in preview mode',
     'alert_error_generic' => 'Something went wrong. Please try again.',
+    'alert_reset_request_throttled' => 'Too many password reset requests. Please check your inbox, or try again later.',
     'alert_saved_address_not_found' => 'Selected address not found',
     'alert_reservation_process_failed' => 'Unable to process your reservation at this time. Please try again in a moment.',
     'alert_reorder_unavailable' => 'This order can no longer be reordered. No longer available: %s.',
