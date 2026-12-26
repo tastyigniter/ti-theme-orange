@@ -145,18 +145,31 @@ window.OrangeCartItemOptions = (min, max, linkedValueIds = [], menuOptionId = nu
 
             this.$nextTick(() => this.computeFreeAllocation())
 
-            $(this.$el).on('click', '[data-toggle="more-options"], [data-toggle="less-options"]', function (event) {
-                var $el = $(event.currentTarget),
-                    $container = $el.closest('[data-control="item-option"]')
+            const fadeIn = (el) => {
+                if (!el) return
+                el.style.display = ''
+                el.animate([{opacity: 0}, {opacity: 1}], {duration: 400})
+            }
 
-                if ($el.data('toggle') == 'more-options') {
-                    $el.fadeOut()
-                    $container.find('[data-toggle="less-options"]').fadeIn()
-                    $container.find('.hidden-item-options').fadeIn()
+            const fadeOut = (el) => {
+                if (!el) return
+                el.animate([{opacity: 1}, {opacity: 0}], {duration: 400}).onfinish = () => el.style.display = 'none'
+            }
+
+            this.$el.addEventListener('click', (event) => {
+                const el = event.target.closest('[data-toggle="more-options"], [data-toggle="less-options"]')
+                if (!el || !this.$el.contains(el)) return
+
+                const container = el.closest('[data-control="item-option"]')
+
+                if (el.dataset.toggle === 'more-options') {
+                    fadeOut(el)
+                    fadeIn(container?.querySelector('[data-toggle="less-options"]'))
+                    fadeIn(container?.querySelector('.hidden-item-options'))
                 } else {
-                    $el.fadeOut()
-                    $container.find('[data-toggle="more-options"]').fadeIn()
-                    $container.find('.hidden-item-options').fadeOut()
+                    fadeOut(el)
+                    fadeIn(container?.querySelector('[data-toggle="more-options"]'))
+                    fadeOut(container?.querySelector('.hidden-item-options'))
                 }
             })
         }

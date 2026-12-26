@@ -1,82 +1,87 @@
-+function ($) {
+;(function () {
     "use strict"
 
-    var Booking = function (element, options) {
-        this.$el = $(element)
-        this.options = options || {}
-        this.$datePicker = this.$el.find('[data-control="datepicker"]')
-        this.$datePickerValue = null
+    const instances = new WeakMap()
 
-        this.init()
+    // Reads data-* attributes, converting values the way jQuery's .data() did.
+    const parseValue = (value) => {
+        if (value === 'true') return true
+        if (value === 'false') return false
+        if (value === 'null') return null
+        if (value !== '' && String(+value) === value) return +value
+        if (/^(?:\{[\w\W]*\}|\[[\w\W]*\])$/.test(value)) {
+            try {
+                return JSON.parse(value)
+            } catch (e) {
+            }
+        }
+
+        return value
     }
 
-    Booking.prototype.init = function () {
-        if (this.$datePicker)
-            this.initDatePicker();
-    }
+    const parseData = (el) => Object.fromEntries(
+        Object.entries(el.dataset).map(([key, value]) => [key, parseValue(value)])
+    )
 
-    Booking.prototype.initDatePicker = function () {
-        this.$datePickerValue = this.$datePicker.data('startDate');
+    class Booking {
+        constructor(element, options) {
+            this.el = element
+            this.options = options || {}
+            this.datePicker = this.el.querySelector('[data-control="datepicker"]')
+            this.datePickerValue = null
+            this.dataLocker = null
 
-        var options = $.extend({
-            static: true,
-            mode: 'single',
-            dateFormat: 'Y-m-d',
-            icons: {
-                time: "fa fa-clock-o",
-                date: "fa fa-calendar",
-                up: "fa fa-arrow-up",
-                down: "fa fa-arrow-down"
-            },
-            todayHighlight: true,
-            onChange: $.proxy(this.onSelectDatePicker, this),
-            onDayCreate: $.proxy(this.onDayCreate, this)
-        }, this.$el.data())
+            this.init()
+        }
 
-        this.$datePicker.flatpickr(options);
+        init() {
+            if (this.datePicker)
+                this.initDatePicker();
+        }
 
-        this.$dataLocker = this.$datePicker.next('input');
-    }
+        initDatePicker() {
+            this.datePickerValue = parseValue(this.datePicker.dataset.startDate);
 
-    // A day that cannot be booked is drawn faded: say so to assistive technology too.
-    Booking.prototype.onDayCreate = function (dObj, dStr, fp, dayElem) {
-        if (dayElem.classList.contains('flatpickr-disabled'))
-            dayElem.setAttribute('aria-disabled', 'true')
-    }
+            const options = Object.assign({
+                static: true,
+                mode: 'single',
+                dateFormat: 'Y-m-d',
+                icons: {
+                    time: "fa fa-clock-o",
+                    date: "fa fa-calendar",
+                    up: "fa fa-arrow-up",
+                    down: "fa fa-arrow-down"
+                },
+                todayHighlight: true,
+                onChange: (selectedDates, dateStr) => this.onSelectDatePicker(selectedDates, dateStr),
+                onDayCreate: (dObj, dStr, fp, dayElem) => this.onDayCreate(dayElem)
+            }, parseData(this.el))
 
-    Booking.prototype.onSelectDatePicker = function (selectedDates, dateStr) {
-        this.$datePickerValue = dateStr;
-        this.$dataLocker.val(dateStr);
+            flatpickr(this.datePicker, options);
+
+            const next = this.datePicker.nextElementSibling
+            this.dataLocker = next && next.matches('input') ? next : null
+        }
+
+        // A day that cannot be booked is drawn faded: say so to assistive technology too.
+        onDayCreate(dayElem) {
+            if (dayElem.classList.contains('flatpickr-disabled'))
+                dayElem.setAttribute('aria-disabled', 'true')
+        }
+
+        onSelectDatePicker(selectedDates, dateStr) {
+            this.datePickerValue = dateStr;
+            if (this.dataLocker) this.dataLocker.value = dateStr;
+        }
     }
 
     Booking.DEFAULTS = {}
 
-    // PLUGIN DEFINITION
-    // ============================
+    app.render(function () {
+        document.querySelectorAll('[data-control="booking"]').forEach((el) => {
+            if (instances.has(el)) return
 
-    var old = $.fn.booking
-
-    $.fn.booking = function (option) {
-        var args = arguments
-
-        return this.each(function () {
-            var $this = $(this)
-            var data = $this.data('ti.booking')
-            var options = $.extend({}, Booking.DEFAULTS, $this.data(), typeof option == 'object' && option)
-            if (!data) $this.data('ti.booking', (data = new Booking(this, options)))
-            if (typeof option == 'string') data[option].apply(data, args)
+            instances.set(el, new Booking(el, Object.assign({}, Booking.DEFAULTS, parseData(el))))
         })
-    }
-
-    $.fn.booking.Constructor = Booking
-
-    $.fn.booking.noConflict = function () {
-        $.fn.booking = old
-        return this
-    }
-
-    $(document).render(function () {
-        $('[data-control="booking"]').booking()
     })
-
-}(window.jQuery)
+})();
