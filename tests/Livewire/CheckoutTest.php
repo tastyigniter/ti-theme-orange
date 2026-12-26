@@ -16,6 +16,7 @@ use Igniter\Local\Models\Location;
 use Igniter\Local\Models\LocationArea;
 use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
+use Igniter\Orange\Actions\EnsureUniqueProcess;
 use Igniter\Orange\Livewire\Checkout;
 use Igniter\PayRegister\Classes\BasePaymentGateway;
 use Igniter\PayRegister\Concerns\WithPaymentProfile;
@@ -658,6 +659,40 @@ it('onConfirm redirects to success page correctly', function(): void {
         ->set('fields.payment', 'cod')
         ->dispatch('checkout::confirm')
         ->assertRedirect(page_url('checkout.success', ['hash' => $order->hash]));
+});
+
+it('onConfirm locks the time slot for its own location only', function(): void {
+    Event::fake(['igniter.orange.validateCheckout']);
+    $this->freezeTime();
+
+    $lockKeys = [];
+    $this->mock(EnsureUniqueProcess::class)
+        ->shouldReceive('attemptWithLock')
+        ->andReturnUsing(function(string $lockKey) use (&$lockKeys): void {
+            $lockKeys[] = $lockKey;
+        });
+
+    $slots = [];
+    foreach (range(1, 2) as $ignored) {
+        setupCheckout();
+        LocationFacade::updateOrderType(Location::COLLECTION);
+        $order = resolve(OrderManager::class)->getOrder();
+        $slots[] = $order->order_date.$order->order_time.$order->order_type;
+
+        Livewire::test(Checkout::class, ['agreeTermsSlug' => '', 'hideTelephoneField' => true, 'hideCommentField' => true, 'hideDeliveryCommentField' => true])
+            ->set('fields.first_name', 'John')
+            ->set('fields.last_name', 'Doe')
+            ->set('fields.email', 'test@example.com')
+            ->set('fields.payment', 'cod')
+            ->dispatch('checkout::confirm');
+
+        resolve(OrderManager::class)->clearOrder();
+    }
+
+    expect($slots[0])->toBe($slots[1])
+        ->and($lockKeys)->toHaveCount(2)
+        ->and($lockKeys[0])->not->toBe($lockKeys[1])
+        ->and(strlen($lockKeys[0]))->toBeLessThanOrEqual(64);
 });
 
 it('updates selected payment correctly', function(): void {
