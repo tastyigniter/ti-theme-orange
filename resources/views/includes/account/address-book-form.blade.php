@@ -142,24 +142,30 @@
 
 @script
 <script>
-    $(document).render(function () {
-        $('#addressBookFormModal').modal('show');
-        $('#addressBookFormModal').on('hidden.bs.modal', function () {
+    Livewire.hook('morph.removing', ({ el, component }) => {
+        if (el.id === 'addressBookFormModal') {
+            bootstrap.Modal.getOrCreateInstance(el).hide();
+        }
+    })
+
+    Livewire.hook('morph.updated', ({ el, component }) => {
+        if (el.id === 'addressBookFormModal') {
+            bootstrap.Modal.getInstance(el)?.dispose();
+            bootstrap.Modal.getOrCreateInstance(el).show();
+        }
+    })
+
+    app.render(function () {
+        const modalEl = document.getElementById('addressBookFormModal');
+        if (!modalEl) return;
+
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+        if (modalEl._orangeHiddenListener) return;
+        modalEl._orangeHiddenListener = true;
+        modalEl.addEventListener('hidden.bs.modal', function () {
             $wire.$set('addressId', null);
         });
-
-        Livewire.hook('morph.removing', ({ el, component }) => {
-            if ($(el).is('#addressBookFormModal')) {
-                $('#addressBookFormModal').modal('hide');
-            }
-        })
-
-        Livewire.hook('morph.updated', ({ el, component }) => {
-            if ($(el).is('#addressBookFormModal')) {
-                $('#addressBookFormModal').modal('dispose');
-                $('#addressBookFormModal').modal('show');
-            }
-        })
     });
 </script>
 @endscript

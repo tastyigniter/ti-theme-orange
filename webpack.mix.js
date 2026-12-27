@@ -67,9 +67,6 @@ mix.copy(
     'node_modules/bootstrap/dist/js/bootstrap.min.js.map',
     `${dist}/js/bootstrap.min.js.map`
 ).copy(
-    'node_modules/jquery-raty-js/lib/jquery.raty.css',
-    `${src}/scss/vendor/jquery.raty.scss`
-).copy(
     'node_modules/animate.css/animate.css',
     `${src}/scss/vendor/animate.scss`
 ).copy(

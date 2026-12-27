@@ -15,7 +15,6 @@
     "currency.js": "^2.0.4",
     "flatpickr": "^4.6.13",
     "intl-tel-input": "^18.3.3",
-    "jquery-raty-js": "2.8.0",
     "photoswipe": "^5.4.3",
     "popper.js": "^1.16.0",
     "sweetalert2": "^11.4.8"

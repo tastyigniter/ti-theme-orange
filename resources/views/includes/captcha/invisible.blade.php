@@ -12,7 +12,7 @@
 ></script>
 <script type="application/javascript">
     function recaptchaCallback(token) {
-        $('button.g-recaptcha').closest('form').submit();
+        document.querySelector('button.g-recaptcha')?.closest('form')?.submit();
         // document.getElementById("' . $formId . '").submit();
     }
 </script>

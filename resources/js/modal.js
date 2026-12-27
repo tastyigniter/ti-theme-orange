@@ -1,77 +1,72 @@
-+function ($) {
+;(function () {
     "use strict";
 
-    if ($.fn.orangeModal === undefined)
-        $.fn.orangeModal = {}
+    const instances = new WeakMap()
 
-    var OrangeModal = function (element, options) {
-        this.$el = $(element)
-        this.options = options || {}
+    const parseJson = (value) => {
+        if (typeof value !== 'string' || !/^(?:\{[\w\W]*\}|\[[\w\W]*\])$/.test(value)) return value
 
-        this.init()
+        try {
+            return JSON.parse(value)
+        } catch (e) {
+            return value
+        }
     }
 
-    OrangeModal.prototype.init = function () {
-        $(document).on('click', this.options.toggleSelector, $.proxy(this.show, this));
+    class OrangeModal {
+        constructor(element, options) {
+            this.el = element
+            this.options = options || {}
 
-        this.$el.on('hide.bs.modal', $.proxy(this.onModalHidden, this))
-        this.$el.on('shown.bs.modal', $.proxy(this.onModalShown, this))
+            this.init()
+        }
 
-        Livewire.on('hideModal', () => {
-            let modal = bootstrap.Modal.getOrCreateInstance(this.$el.get(0));
-            modal.hide()
-        })
-    }
+        init() {
+            document.addEventListener('click', (event) => {
+                const button = event.target.closest(this.options.toggleSelector)
+                if (button) this.show(button)
+            })
 
-    OrangeModal.prototype.show = function (event) {
-        var $button = $(event.currentTarget);
+            this.el.addEventListener('hide.bs.modal', (event) => this.onModalHidden(event))
+            this.el.addEventListener('shown.bs.modal', (event) => this.onModalShown(event))
 
-        this.options.component = $button.data('component');
-        this.options.params = $button.data('arguments');
+            Livewire.on('hideModal', () => {
+                bootstrap.Modal.getOrCreateInstance(this.el).hide()
+            })
+        }
 
-        let modal = bootstrap.Modal.getOrCreateInstance(this.$el.get(0));
-        modal.show();
-    }
+        show(button) {
+            this.options.component = button.dataset.component;
+            this.options.params = parseJson(button.dataset.arguments);
 
-    OrangeModal.prototype.onModalHidden = function (event) {
-        Livewire.dispatch('resetModal')
-    }
+            bootstrap.Modal.getOrCreateInstance(this.el).show();
+        }
 
-    OrangeModal.prototype.onModalShown = function (event) {
-        Livewire.dispatch('showModal', {
-            component: this.options.component,
-            arguments: this.options.params,
-        })
+        onModalHidden(event) {
+            Livewire.dispatch('resetModal')
+        }
+
+        onModalShown(event) {
+            Livewire.dispatch('showModal', {
+                component: this.options.component,
+                arguments: this.options.params,
+            })
+        }
     }
 
     OrangeModal.DEFAULTS = {
         toggleSelector: '[data-toggle="orange-modal"]',
     }
 
-    var old = $.fn.orangeModal
-
-    $.fn.orangeModal = function (option) {
-        var args = arguments
-
-        return this.each(function () {
-            var $this = $(this)
-            var data = $this.data('ti.orangeModal')
-            var options = $.extend({}, OrangeModal.DEFAULTS, $this.data(), typeof option == 'object' && option)
-            if (!data) $this.data('ti.orangeModal', (data = new OrangeModal(this, options)))
-            if (typeof option == 'string') data[option].apply(data, args)
-        })
-    }
-
-    $.fn.orangeModal.Constructor = OrangeModal
-
-    $.fn.orangeModal.noConflict = function () {
-        $.fn.booking = old
-        return this
-    };
-
-    ['livewire:initialized', 'livewire:navigated'].forEach(function (eventName) {
+    ;['livewire:initialized', 'livewire:navigated'].forEach(function (eventName) {
         document.addEventListener(eventName, () => {
-            $('#orange-modal').orangeModal()
+            const el = document.getElementById('orange-modal')
+            if (!el || instances.has(el)) return
+
+            const options = Object.assign({}, OrangeModal.DEFAULTS)
+            if (el.dataset.toggleSelector) options.toggleSelector = el.dataset.toggleSelector
+
+            instances.set(el, new OrangeModal(el, options))
         }, {once: true});
     });
-}(window.jQuery);
+})();

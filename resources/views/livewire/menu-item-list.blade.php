@@ -64,24 +64,24 @@
             });
         })
     });
-    $(function () {
+    (function () {
         let scrollSpyTimer = null;
 
-        $(document).on('activate.bs.scrollspy', function (e) {
+        document.addEventListener('activate.bs.scrollspy', function (e) {
             // Reset the timer for "final" activation
             clearTimeout(scrollSpyTimer);
 
             scrollSpyTimer = setTimeout(function () {
-                const $nav = $('#navbar-categories');
-                const $active = $(e.relatedTarget);
+                const nav = document.getElementById('navbar-categories');
+                const active = e.relatedTarget;
 
-                if (!$active?.length) return;
+                if (!nav || !active) return;
 
-                const left = $active.position().left;
-                const right = left + $active.outerWidth();
+                const left = active.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+                const right = left + active.offsetWidth;
 
-                if (left < 0 || right > $nav.width()) {
-                    $active[0].scrollIntoView({
+                if (left < 0 || right > nav.clientWidth) {
+                    active.scrollIntoView({
                         behavior: 'smooth',
                         inline: 'center',
                         block: 'nearest'
@@ -92,36 +92,47 @@
 
         // Keep last active nav-link highlighted when no section is in view
         let lastActive = null;
-        $(document)
-            .on('activate.bs.scrollspy', e => {
-                lastActive = $(e.relatedTarget);
-            })
-            .on('scroll', () => {
-                if (!$('#navbar-categories .nav-link.active').length && lastActive) {
-                    lastActive.addClass('active');
-                }
-            });
-
-        // Smooth scroll to anchor links
-        $('a[href*="#"]:not([href="#"])').click(function (event) {
-            if (location.pathname.replace(/^\//, '') == this.pathname.replace(/^\//, '') && location.hostname == this.hostname) {
-                var $target = $(this.hash);
-                $target = $target.length ? $target : $('[name='+this.hash.slice(1)+']');
-                if ($target.length) {
-                    event.preventDefault()
-                    var offset = $('.sticky-top').outerHeight() || 0;
-                    $('html, body').animate({
-                        scrollTop: $target.offset().top-offset
-                    }, 500, function () {
-                        $('[data-bs-toggle="collapse"]:is(.collapsed)', $target).trigger('click');
-                        var spy = bootstrap.ScrollSpy.getInstance($target.closest('[data-bs-spy="scroll"]'));
-                        if (spy) spy.refresh();
-                    });
-                }
-
-                return false;
+        document.addEventListener('activate.bs.scrollspy', e => {
+            lastActive = e.relatedTarget;
+        });
+        document.addEventListener('scroll', () => {
+            if (!document.querySelector('#navbar-categories .nav-link.active') && lastActive) {
+                lastActive.classList.add('active');
             }
         });
-    });
+
+        // Smooth scroll to anchor links
+        document.querySelectorAll('a[href*="#"]:not([href="#"])').forEach((link) => {
+            link.addEventListener('click', function (event) {
+                if (location.pathname.replace(/^\//, '') == this.pathname.replace(/^\//, '') && location.hostname == this.hostname) {
+                    const hash = decodeURIComponent(this.hash.slice(1));
+                    const target = document.getElementById(hash) || document.getElementsByName(hash)[0];
+                    if (target) {
+                        const offset = document.querySelector('.sticky-top')?.offsetHeight || 0;
+                        window.scrollTo({
+                            top: target.getBoundingClientRect().top + window.scrollY - offset,
+                            behavior: 'smooth',
+                        });
+
+                        const onScrollEnd = () => {
+                            target.querySelectorAll('[data-bs-toggle="collapse"].collapsed').forEach((toggle) => toggle.click());
+                            const spyEl = target.closest('[data-bs-spy="scroll"]');
+                            const spy = spyEl ? bootstrap.ScrollSpy.getInstance(spyEl) : null;
+                            if (spy) spy.refresh();
+                        };
+
+                        if ('onscrollend' in window) {
+                            window.addEventListener('scrollend', onScrollEnd, {once: true});
+                        } else {
+                            setTimeout(onScrollEnd, 500);
+                        }
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            });
+        });
+    })();
 </script>
 @endscript
