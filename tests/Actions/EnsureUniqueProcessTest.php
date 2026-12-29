@@ -133,7 +133,7 @@ it('releases lock and rethrows on generic Throwable', function(): void {
         ->maxRetries(3)
         ->retryDelay(0);
 
-    expect(fn(): mixed => $action->attemptWithLock($lockKey, function(): void {
+    expect(fn(): mixed => $action->attemptWithLock($lockKey, function(): never {
         throw new Exception('Simulated error');
     }))->toThrow(Exception::class, 'Simulated error');
 });
