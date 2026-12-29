@@ -32,8 +32,9 @@ it('escapes menu item descriptions', function(): void {
     expect((new MenuItemData($menu))->description)->toBe('<b>Hot</b>&lt;img src=x onerror=y&gt;');
 });
 
-it('formats category descriptions in the view', function(): void {
+it('formats category and payment descriptions in the views', function(): void {
     $views = dirname(__DIR__, 2).'/resources/views/';
 
-    expect(file_get_contents($views.'includes/menu/grouped.blade.php'))->toContain('FormattedText::toHtml($menuCategory->description)');
+    expect(file_get_contents($views.'includes/menu/grouped.blade.php'))->toContain('FormattedText::toHtml($menuCategory->description)')
+        ->and(file_get_contents($views.'includes/checkout/field-payments.blade.php'))->toContain('FormattedText::toHtml($paymentMethod->description)');
 });

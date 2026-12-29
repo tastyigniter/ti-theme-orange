@@ -35,7 +35,7 @@
                                 <div class="">{{ $paymentMethod->name }}</div>
                                 @if(strlen($paymentMethod->description))
                                     <div class="small text-muted fw-normal">
-                                        {!! $paymentMethod->description !!}
+                                        {!! \Igniter\Orange\Support\FormattedText::toHtml($paymentMethod->description) !!}
                                     </div>
                                 @endif
                                 @if($paymentIsNotApplicable)
