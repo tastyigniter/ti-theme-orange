@@ -38,3 +38,17 @@ it('formats category and payment descriptions in the views', function(): void {
     expect(file_get_contents($views.'includes/menu/grouped.blade.php'))->toContain('FormattedText::toHtml($menuCategory->description)')
         ->and(file_get_contents($views.'includes/checkout/field-payments.blade.php'))->toContain('FormattedText::toHtml($paymentMethod->description)');
 });
+
+it('escapes menu titles in the navigation', function(string $view): void {
+    $title = '<img src=x onerror=y>';
+    $item = (object)[
+        'code' => 'item', 'title' => $title, 'url' => '#', 'extraAttributes' => '', 'isActive' => false, 'isChildActive' => false,
+    ];
+    $parent = clone $item;
+    $item->items = [];
+    $parent->items = [$item];
+
+    expect(view('igniter-orange::includes.navs.'.$view, ['menuItems' => [$parent]])->render())
+        ->toContain('&lt;img src=x onerror=y&gt;')
+        ->not->toContain('<img');
+})->with(['main-menu', 'footer-menu', 'pages-menu']);

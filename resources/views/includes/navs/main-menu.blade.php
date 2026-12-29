@@ -12,7 +12,7 @@
                     href="{{ $navItem->items ? '#' : $navItem->url }}"
                     @if ($navItem->items) data-bs-toggle="dropdown" @endif
                     {!! $navItem->extraAttributes !!}
-                >@lang($navItem->title) @if ($navItem->items) <span class="caret"></span> @endif</a>
+                >{{ lang($navItem->title) }} @if ($navItem->items) <span class="caret"></span> @endif</a>
                 @if ($navItem->items)
                     <div
                         class="dropdown-menu px-2"
@@ -24,7 +24,7 @@
                                 @class(['dropdown-item py-2 rounded', 'active' => $item->isActive])
                                 href="{{ $item->url }}"
                                 {!! $item->extraAttributes !!}
-                            >@lang($item->title)</a>
+                            >{{ lang($item->title) }}</a>
                         @endforeach
                     </div>
                 @endif
