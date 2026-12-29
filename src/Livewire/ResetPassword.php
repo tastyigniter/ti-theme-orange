@@ -8,6 +8,8 @@ use Igniter\Main\Traits\ConfigurableComponent;
 use Igniter\Main\Traits\UsesPage;
 use Igniter\User\Models\Customer;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Support\Timebox;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -17,6 +19,16 @@ final class ResetPassword extends Component
 {
     use ConfigurableComponent;
     use UsesPage;
+
+    /** Reset emails allowed for one email address */
+    public const int EMAIL_MAX_ATTEMPTS = 1;
+
+    public const int EMAIL_DECAY_SECONDS = 60;
+
+    /** Reset emails allowed from one IP address, whatever the email address */
+    public const int IP_MAX_ATTEMPTS = 5;
+
+    public const int IP_DECAY_SECONDS = 3600;
 
     /** The reset password page*/
     #[Locked]
@@ -82,6 +94,8 @@ final class ResetPassword extends Component
             'email' => lang('igniter.user::default.reset.label_email'),
         ]);
 
+        $this->limitForgotPassword();
+
         (new Timebox)->call(function(): void {
             /** @var null|Customer $customer */
             $customer = Customer::whereEmail($this->email)->first();
@@ -98,6 +112,21 @@ final class ResetPassword extends Component
 
             $this->message = lang('igniter.user::default.reset.alert_reset_request_success');
         }, microseconds: (int) config('igniter-auth.timeboxDuration', 2_000_000));
+    }
+
+    /**
+     * Applies to every email address, so the form does not reveal which ones have an account.
+     */
+    protected function limitForgotPassword(): void
+    {
+        $email = Str::lower(Str::transliterate(trim((string)$this->email)));
+
+        // The email address goes first, so sending the form twice does not use up the IP address limit
+        throw_if(
+            RateLimiter::increment('igniter.orange.forgot-password:'.hash('sha256', $email), self::EMAIL_DECAY_SECONDS) > self::EMAIL_MAX_ATTEMPTS
+            || RateLimiter::increment('igniter.orange.forgot-password-ip:'.request()->ip(), self::IP_DECAY_SECONDS) > self::IP_MAX_ATTEMPTS,
+            ValidationException::withMessages(['email' => lang('igniter.orange::default.alert_reset_request_throttled')]),
+        );
     }
 
     public function onResetPassword()

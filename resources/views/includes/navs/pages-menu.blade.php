@@ -7,7 +7,7 @@
                         class="nav-link{{ ($item->isActive || $item->isChildActive) ? ' active fw-bold' : '' }}"
                         href="{{ $item->url }}"
                         {!! $item->extraAttributes !!}
-                    >@lang($item->title)</a>
+                    >{{ lang($item->title) }}</a>
                 </li>
             @endforeach
         @endforeach

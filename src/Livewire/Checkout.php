@@ -299,7 +299,7 @@ final class Checkout extends Component
         $data['successPage'] = $this->successPage;
 
         try {
-            $lockKey = 'checkout::confirm-'.$order->order_date.$order->order_time.'-'.$order->order_type;
+            $lockKey = 'checkout::confirm-'.md5($order->location_id.'-'.$order->order_date.$order->order_time.'-'.$order->order_type);
             resolve(EnsureUniqueProcess::class)->attemptWithLock($lockKey, function() use ($data, $order): void {
                 $this->orderManager->saveOrder($order, $this->orderAttributes($data));
             });

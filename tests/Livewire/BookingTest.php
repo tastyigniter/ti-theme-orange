@@ -309,7 +309,7 @@ it('handles booking failure gracefully when booking query fails', function(): vo
 
     DB::shouldReceive('beginTransaction')->times(5);
     DB::shouldReceive('rollBack')->times(5);
-    DB::shouldReceive('select')->with('SELECT RELEASE_LOCK(?)', [$lockKey])->times(4);
+    DB::shouldReceive('select')->with('SELECT RELEASE_LOCK(?)', [$lockKey])->times(5);
 
     $this->expectException(QueryException::class);
 
@@ -333,6 +333,7 @@ it('handles booking failure gracefully when booking deadlock is detected', funct
         ->andThrow(new QueryException('mysql', 'SELECT GET_LOCK(?, ?) as acquired', [], new Exception('Deadlock detected', 1213)));
     DB::shouldReceive('beginTransaction')->times(5);
     DB::shouldReceive('rollBack')->times(5);
+    DB::shouldReceive('select')->with('SELECT RELEASE_LOCK(?)', [$lockKey])->times(5);
 
     $this->expectException(QueryException::class);
 
