@@ -148,6 +148,31 @@ it('marks the fully booked timeslots', function(): void {
         ->and($reduced->where('fullyBooked', true))->toHaveCount(1);
 });
 
+it('marks timeslots over the guest limit as fully booked when tables are not checked', function(): void {
+    $this->location->settings()->create([
+        'item' => 'booking',
+        'data' => ['auto_allocate_table' => 0, 'allow_table_selection' => 0, 'limit_guests' => 1, 'limit_guests_count' => 4],
+    ]);
+    $this->location->refresh();
+
+    $component = Livewire::test(Booking::class);
+    $slot = $component->get('reducedTimeslots')->first()->dateTime->format('H:i');
+    expect($component->get('reducedTimeslots')->where('fullyBooked', true))->toBeEmpty();
+
+    Reservation::factory()->create([
+        'location_id' => $this->location->getKey(),
+        'reserve_date' => make_carbon($component->get('date'))->toDateString(),
+        'reserve_time' => $slot.':00',
+        'guest_num' => 3,
+        'status_id' => 1,
+    ]);
+
+    $fullyBooked = Livewire::test(Booking::class)->get('reducedTimeslots')->where('fullyBooked', true);
+
+    expect($fullyBooked)->toHaveCount(1)
+        ->and($fullyBooked->first()->dateTime->format('H:i'))->toBe($slot);
+});
+
 it('returns disabled dates', function(): void {
     Location::current()->reloadRelations();
 

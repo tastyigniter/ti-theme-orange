@@ -413,15 +413,19 @@ final class Booking extends Component
             ? $this->manager->isTimeslotsFullyBookedOn($reducedTimeslots, $selectedDate, $this->guest)
             : [];
 
-        return $reducedTimeslots->map(fn($dateTime, $index): stdClass => (object)[
-            'dateTime' => $dateTime,
-            // Keyed as the booking manager lists fully booked slots: the selected date at the slot's time, 'Y-m-d H:i:s'
-            'fullyBooked' => in_array(
-                $selectedDate->copy()->setTimeFromTimeString($dateTime->format('H:i'))->toDateTimeString(),
-                $timeslotsBookedStatus,
-            ),
-            'isSelected' => $selectedIndex === $index,
-        ]);
+        return $reducedTimeslots->map(function($dateTime, $index) use ($selectedDate, $selectedIndex, $checkAvailability, $timeslotsBookedStatus): stdClass {
+            $slotDateTime = $selectedDate->copy()->setTimeFromTimeString($dateTime->format('H:i'));
+
+            return (object)[
+                'dateTime' => $dateTime,
+                // Keyed as the booking manager lists fully booked slots: the selected date at the slot's time, 'Y-m-d H:i:s'.
+                // Without table checks, only the location's guest limit can make a slot full.
+                'fullyBooked' => $checkAvailability
+                    ? in_array($slotDateTime->toDateTimeString(), $timeslotsBookedStatus)
+                    : $this->manager->isGuestLimitReached($slotDateTime, (int)$this->guest),
+                'isSelected' => $selectedIndex === $index,
+            ];
+        });
     }
 
     #[Computed]
