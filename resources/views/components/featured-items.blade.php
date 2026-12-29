@@ -26,7 +26,7 @@
                                             {{ $featuredItem->name }}
                                             <span class="float-end">{{ currency_format($featuredItem->price()) }}</span>
                                         </h5>
-                                        <p class="card-text">{{ $featuredItem->description }}</p>
+                                        <p class="card-text">{!! $featuredItem->description !!}</p>
                                     </div>
                                 </div>
                             </a>

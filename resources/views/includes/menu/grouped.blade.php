@@ -31,7 +31,7 @@
                 >
                     <div class="menu-category">
                         @if (strlen($menuCategory->description))
-                            <p>{!! nl2br($menuCategory->description) !!}</p>
+                            <p>{!! \Igniter\Orange\Support\FormattedText::toHtml($menuCategory->description) !!}</p>
                         @endif
 
                         @if ($showThumb && $menuCategory->hasMedia('thumb'))

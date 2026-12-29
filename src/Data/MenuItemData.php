@@ -7,6 +7,7 @@ namespace Igniter\Orange\Data;
 use Igniter\Cart\Models\Mealtime;
 use Igniter\Cart\Models\Menu;
 use Igniter\Local\Facades\Location;
+use Igniter\Orange\Support\FormattedText;
 
 class MenuItemData
 {
@@ -14,6 +15,9 @@ class MenuItemData
 
     public string $name;
 
+    /**
+     * @var string Safe HTML, print it unescaped.
+     */
     public string $description;
 
     protected ?float $price = null;
@@ -28,7 +32,7 @@ class MenuItemData
     {
         $this->id = $model->getBuyableIdentifier();
         $this->name = $model->getBuyableName();
-        $this->description = nl2br($model->menu_description ?? '');
+        $this->description = FormattedText::toHtml($model->menu_description);
         $this->priceBeforeSpecial = $model->menu_price;
         $this->minimumQuantity = $model->minimum_qty;
     }
